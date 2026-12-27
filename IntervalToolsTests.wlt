@@ -46,3 +46,10 @@ VerificationTest[Union[Map[Head, Rest[First[RigorousPlot[1/(# - 1/3) &, Interval
 VerificationTest[With[{g = First[IntervalGraphics[{{Interval[{0, 1}], Interval[{0, 1}]}, {Interval[{2, 2 + 1/1000}], Interval[{2, 2 + 1/1000}]}, {Interval[{3, 3}], Interval[{0, 1}]}}, {Interval[{0, 4}], Interval[{0, 4}]}, Red]]}, {Cases[g[[1]], _Point | _Rectangle | Red], Cases[g[[2]], _Point | _Rectangle | Red]}],
  {{Red, Point[{4001/2000, 4001/2000}], Point[{3, 1/2}]}, {Rectangle[{0, 0}, {1, 1}]}}, TestID -> "graphics-small-boxes"]
 VerificationTest[{MonotoneEnclosure[x^2, x, Interval[{2, 2}]], PiecewiseMonotoneEnclosure[x^2, x, {0}, Interval[{2, 2}]]}, {4, 4}, TestID -> "enclosure-at-point"]
+
+(* Zeta and Zeta' act on each part *)
+VerificationTest[Zeta[Interval[{2, 4}, {10, 11}]], Interval[{Zeta[11], Zeta[10]}, {Zeta[4], Zeta[2]}], TestID -> "zeta-parts"]
+VerificationTest[Zeta'[Interval[{2, 4}, {10, 11}]], Interval[{Zeta'[2], Zeta'[4]}, {Zeta'[10], Zeta'[11]}], TestID -> "zeta-prime-parts"]
+VerificationTest[{Zeta[Interval[{1, 2}, {3, Infinity}]], Zeta'[Interval[{1, 2}, {3, Infinity}]]}, {Interval[{1, Zeta[3]}, {Zeta[2], Infinity}], Interval[{-Infinity, Zeta'[2]}, {Zeta'[3], 0}]}, TestID -> "zeta-infinite-ends"]
+VerificationTest[{Zeta[Interval[]], Zeta'[Interval[]], Zeta[Interval[{0, 2}]], Zeta'[Interval[{0, 1/2}, {2, 3}]], Zeta[Interval[{1, 1}]]}, {Interval[], Interval[], RealInterval, RealInterval, RealInterval}, TestID -> "zeta-below-1"]
+VerificationTest[With[{g = Interval[{3/2, 2}, {3, 5}]}, AllTrue[Join[Range[3/2, 2, 1/10], Range[3, 5, 1/4]], IntervalMemberQ[Zeta[g], Zeta[#]] && IntervalMemberQ[Zeta'[g], Zeta'[#]] &]], True, TestID -> "zeta-samples"]

@@ -108,22 +108,20 @@ Begin["`Private`"]
 
 
 (* ::Text:: *)
-(*Only  for  arguments at least 1.*)
+(*On (1,Infinity], Zeta is decreasing and Zeta' is increasing. A part that contains a point less than 1 gives RealInterval.*)
+
+
+ZetaPart[{a_,b_}]:=If[a<1||b==1,{-Infinity,Infinity},
+	{If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]}];
+ZetaPrimePart[{a_,b_}]:=If[a<1||b==1,{-Infinity,Infinity},
+	{If[a==1,-Infinity,Zeta'[a]],If[b==Infinity,0,Zeta'[b]]}];
 
 
 Unprotect[Interval];
-Interval/:Zeta[g_Interval/;IntervalMemberQ[Interval[{1,Infinity}],g]]:=
-	Interval[{If[Min[g]==1,Infinity,Zeta[Min[g]]],If[Max[g]==Infinity,1,Zeta[Max[g]]]}];
 Interval/:Zeta[Interval[]]=Interval[];
-Interval/:Zeta[g_Interval/; Min[g]<1 ]:= Interval[{-Infinity,Infinity}];
-Protect[Interval];
-
-
-Unprotect[Interval];
-Interval/:Zeta'[g_Interval/;IntervalMemberQ[Interval[{1,Infinity}],g]]:=
-	Interval[{If[Min[g]==1,-Infinity,Zeta'[Min[g]]],If[Max[g]==Infinity,0,Zeta'[Max[g]]]}];
+Interval/:Zeta[g_Interval]:=Map[ZetaPart,g]/;TrueQ[Min[g]<=Max[g]];
 Interval/:Zeta'[Interval[]]=Interval[];
-Interval/:Zeta'[g_Interval/; Min[g]<1 ]:= Interval[{-Infinity,Infinity}];
+Interval/:Zeta'[g_Interval]:=Map[ZetaPrimePart,g]/;TrueQ[Min[g]<=Max[g]];
 Protect[Interval];
 
 
