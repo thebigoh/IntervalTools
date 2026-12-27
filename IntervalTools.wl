@@ -19,42 +19,51 @@ BeginPackage["IntervalTools`"];
 
 RealInterval::usage = "RealInterval is the interval Interval[{-Infinity, Infinity}].";
 
+IntervalBox::usage = "IntervalBox[int1, int2, ..., intd] represents a d-dimensional box: the set of points {x1, x2, ..., xd} with each xi in inti. A function f of d variables is applied to a box with f @@ box, and box[[i]] gives inti.";
+
 IntervalHull::usage = "IntervalHull[int1, int2, ...] gives the smallest single interval containing every inti.
-IntervalHull[{box1, box2, ...}] gives the smallest box containing every boxi, where a box is a list of d Interval objects.";
+IntervalHull[box1, box2, ...] gives the smallest IntervalBox, with a single interval for each side, containing every boxi.";
 
-IntervalSimplify::usage = "IntervalSimplify[{box1, box2, ...}] gives a list of boxes, typically shorter, with the same union. A box is a list of d Interval objects. In dimension 1 overlapping and adjacent intervals are merged; in dimension 2 only boxes with the same first interval are merged; in higher dimensions only duplicates are removed.";
+IntervalSimplify::usage = "IntervalSimplify[{box1, box2, ...}] gives a list of IntervalBox objects, typically shorter, with the same union. In dimension 1 overlapping and adjacent intervals are merged; in dimension 2 only boxes with the same first interval are merged; in higher dimensions only duplicates are removed.";
 
-IntervalWidth::usage = "IntervalWidth[int] gives Max[int] - Min[int]. Gaps in a multi-part interval are ignored, and IntervalWidth[Interval[]] is -Infinity. Listable.";
+IntervalWidth::usage = "IntervalWidth[int] gives Max[int] - Min[int]. Gaps in a multi-part interval are ignored, and IntervalWidth[Interval[]] is -Infinity.
+IntervalWidth[box] gives the list of the widths of the sides of an IntervalBox. Listable.";
 
-IntervalRadius::usage = "IntervalRadius[int] gives half of IntervalWidth[int]. Listable.";
+IntervalRadius::usage = "IntervalRadius[int] gives half of IntervalWidth[int].
+IntervalRadius[box] gives the list of the radii of the sides of an IntervalBox. Listable.";
 
-IntervalMidpoint::usage = "IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, is infinite if only one end of int is infinite, and may lie in a gap of a multi-part interval. Listable.";
+IntervalMidpoint::usage = "IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, is infinite if only one end of int is infinite, and may lie in a gap of a multi-part interval.
+IntervalMidpoint[box] gives the center of an IntervalBox, a list of the midpoints of its sides. Listable.";
 
-Magnitude::usage = "Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Magnitude[Interval[]] is 0. Listable.";
+Magnitude::usage = "Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Magnitude[Interval[]] is 0.
+Magnitude[box] gives the list of the magnitudes of the sides of an IntervalBox. Listable.";
 
-Mignitude::usage = "Mignitude[int] gives the smallest absolute value of a point of int; it is 0 exactly when int contains 0. Listable.";
+Mignitude::usage = "Mignitude[int] gives the smallest absolute value of a point of int; it is 0 exactly when int contains 0.
+Mignitude[box] gives the list of the mignitudes of the sides of an IntervalBox. Listable.";
 
 IntervalCorner::usage = "IntervalCorner[int] gives the point of int closest to 0.
-IntervalCorner[{int1, int2, ...}] gives the point of the box closest to the origin, the \"corner\" of Gavriliu's thesis.";
+IntervalCorner[box] gives the point of an IntervalBox closest to the origin, the \"corner\" of Gavriliu's thesis. Listable.";
 
-IntervalEqual::usage = "IntervalEqual[int1, int2, ...] gives True if all of the inti have the same Min and the same Max, and False otherwise. Gaps are ignored, so Interval[{0, 1}, {2, 3}] and Interval[{0, 3}] count as equal.";
+IntervalEqual::usage = "IntervalEqual[int1, int2, ...] gives True if all of the inti have the same Min and the same Max, and False otherwise. Gaps are ignored, so Interval[{0, 1}, {2, 3}] and Interval[{0, 3}] count as equal.
+IntervalEqual[box1, box2, ...] gives True if the boxi have the same dimension and their corresponding sides are equal in this sense.";
 
-SimplistInteriorPoint::usage = "SimplistInteriorPoint[int] gives a point strictly between Min[int] and Max[int]: 0 if possible, and otherwise a dyadic rational with small denominator. It gives Undefined if int has no interior, and ignores gaps in a multi-part interval. Listable.";
+SimplistInteriorPoint::usage = "SimplistInteriorPoint[int] gives a point strictly between Min[int] and Max[int]: 0 if possible, and otherwise a dyadic rational with small denominator. It gives Undefined if int has no interior, and ignores gaps in a multi-part interval.
+SimplistInteriorPoint[box] gives a point of R^d, the list of the simplest interior points of the sides of an IntervalBox. Listable.";
 
-NRange::usage = "NRange[expr, {x1, x2, ...}, {int1, int2, ...}] gives a numerical estimate {min, max} of the range of expr for xi in inti, using NMinimize and NMaximize. The result is not rigorous.";
+NRange::usage = "NRange[expr, {x1, x2, ...}, IntervalBox[int1, int2, ...]] gives a numerical estimate {min, max} of the range of expr for xi in inti, using NMinimize and NMaximize. The result is not rigorous.";
 
 MonotoneEnclosure::usage = "MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on the interior of each part of int. One-sided limits are used at the ends, so expr need not be defined there. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.";
 
 PiecewiseMonotoneEnclosure::usage = "PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone between consecutive ci. One-sided limits are used at the ends of int and at the ci, so expr can have a pole or a jump at a ci. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.";
 
 SplitInterval::usage = "SplitInterval[int] splits int at SimplistInteriorPoint[int], giving a list of two intervals. An int with no interior is not split.
-SplitInterval[{int1, int2, ...}] splits a box, giving a list of boxes whose union is the original box.
+SplitInterval[box] splits an IntervalBox, giving a list of boxes whose union is the original box.
 The option Method can be \"Every Dimension\" (default; 2^d boxes), \"Fattest Dimension\" (2 boxes, split along a widest side), \"Random Dimension\" (2 boxes), or \"Each Dimension\" (2d overlapping boxes, one pair for each side).";
 
 RationalFunctionQ::usage = "RationalFunctionQ[expr, {x1, x2, ...}] gives True if expr is, as written, a rational function of the xi, and False otherwise. No simplification is attempted, so False means only that the form is not obviously rational.";
 
 IntervalGraphics::usage = "IntervalGraphics[int] gives a Graphics object showing int on the horizontal axis.
-IntervalGraphics[{box1, box2, ...}, {xint, yint}] gives a Graphics object showing the two-dimensional boxes, clipped to the bounded viewing window {xint, yint}. Boxes with area less than 2^-16 of the window are drawn as points.
+IntervalGraphics[{box1, box2, ...}, IntervalBox[xint, yint]] gives a Graphics object showing the two-dimensional boxes, clipped to the bounded viewing window IntervalBox[xint, yint]. Boxes with area less than 2^-16 of the window are drawn as points.
 IntervalGraphics[boxes, window, directives] applies graphics directives to those points.";
 
 RigorousPlot::usage = "RigorousPlot[intF, dom, rng, opts] plots rectangles that cover the part of the graph of f with x in dom and f(x) in rng, where intF is an interval enclosure of f and dom and rng are bounded intervals. The opts are passed to Show.";
@@ -62,22 +71,22 @@ RigorousPlot::usage = "RigorousPlot[intF, dom, rng, opts] plots rectangles that 
 RationalizeInterval::usage = "RationalizeInterval[int] gives an interval with rational endpoints that contains int, exceeding it by less than 2^-50 at each end.
 RationalizeInterval[int, eps] allows an excess of less than eps at each end. Each part of a multi-part interval is treated separately.";
 
-ProveNonNegative::usage = "ProveNonNegative[f, intF, {int1, int2, ...}] attempts to prove f >= 0 on a box, where intF is an interval enclosure of f. It gives {fail, undecided, proved}.
+ProveNonNegative::usage = "ProveNonNegative[f, intF, box] attempts to prove f >= 0 on an IntervalBox, where intF is an interval enclosure of f. It gives {fail, undecided, proved}.
 fail is {} or {point, value}, one point where f is negative; the search stops when one is found. undecided and proved are lists of boxes. When fail and undecided are both {}, f >= 0 is proved at every point of the box where f is defined. Points where f is not defined are ignored.
 Options: MaxDepth (default 10), the number of times to subdivide; SplittingMethod (default \"Every Dimension\"), as for Method in SplitInterval; Certificate (default True), where False keeps only the last undecided and the last proved box.";
 
 IntervalIntegrate::usage = "IntervalIntegrate[intF, int] gives an interval containing the integral of f over the bounded interval int, where intF is an interval enclosure of f. f must be defined almost everywhere on int.
 Options: ErrorBound (default 10^-4), the target width of the result; DomainBound (default 10^-5), the fraction of the width of int below which pieces are not subdivided further. The result can be wider than ErrorBound if DomainBound is reached first.";
 
-SimpleSolve::usage = "SimpleSolve[f, intF, {int1, int2, ...}, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given box, where intF is an interval enclosure of f. Only intF is used; f itself is never evaluated. A box in the list need not contain a zero. The option SplittingMethod (default \"Fattest Dimension\") is as for Method in SplitInterval.";
+SimpleSolve::usage = "SimpleSolve[f, intF, box, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given IntervalBox, where intF is an interval enclosure of f. Only intF is used; f itself is never evaluated. A box in the list need not contain a zero. The option SplittingMethod (default \"Fattest Dimension\") is as for Method in SplitInterval.";
 
 NewtonsMethod::usage = "NewtonsMethod[f, intDf, int] gives an interval, possibly with several parts, that contains every zero of f in the interval int. Here f is a function of one variable and intDf is an interval enclosure of its derivative f', not of f. f must be continuous on each part of int and differentiable in its interior. The result Interval[] proves that f has no zero in int; a nonempty result does not prove that one exists.
 Options: AccuracyGoal and PrecisionGoal (default 8), which set the target width; MaxRecursion (default 10).";
 
-RigorousMinimize::usage = "RigorousMinimize[f, intF, {int1, int2, ...}] gives {val, boxes}, where val is an interval containing the global minimum of f on the given box and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. Points where f is not defined are ignored, and the result is {Interval[], {}} if intF shows that f is not defined anywhere on the box.
-Options: RangeTolerance and DomainTolerance (default 2^-20), where a box is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default \"Fattest Dimension\"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces the list of boxes by a single box containing them all.";
+RigorousMinimize::usage = "RigorousMinimize[f, intF, box] gives {val, boxes}, where val is an interval containing the global minimum of f on the given IntervalBox and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. Points where f is not defined are ignored, and the result is {Interval[], {}} if intF shows that f is not defined anywhere on the box.
+Options: RangeTolerance and DomainTolerance (default 2^-20), where a box is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default \"Fattest Dimension\"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces the list of boxes by a single box containing them all, whose sides are Interval[] if there are none.";
 
-RigorousMaximize::usage = "RigorousMaximize[f, intF, {int1, int2, ...}] gives {val, boxes}, where val is an interval containing the global maximum of f on the given box and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. The options are those of RigorousMinimize.";
+RigorousMaximize::usage = "RigorousMaximize[f, intF, box] gives {val, boxes}, where val is an interval containing the global maximum of f on the given IntervalBox and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. The options are those of RigorousMinimize.";
 
 SplittingMethod::usage = "SplittingMethod is an option for ProveNonNegative, SimpleSolve, RigorousMinimize and RigorousMaximize that specifies how boxes are subdivided. Its values are those of the Method option of SplitInterval.";
 MaxDepth::usage = "MaxDepth is an option for ProveNonNegative that specifies how many times a box can be subdivided.";
@@ -314,8 +323,36 @@ Protect[Interval];
 (*Interval Operations*)
 
 
+(*
+RealInterval is the interval Interval[{-Infinity, Infinity}].
+*)
+
 RealInterval = Interval[{-Infinity, Infinity}];
 
+
+(*
+IntervalBox[int1, int2, ..., intd] represents a d-dimensional box: the set of points {x1, x2, ..., xd} with each xi in inti. A function f of d variables is applied to a box with f @@ box, and box[[i]] gives inti.
+*)
+
+(* IntervalBox has no rules of its own, so it is as fast as a list. The functions that search a
+   box check their argument once, with BoxQ. *)
+
+BoxQ[IntervalBox[__Interval]] = True;
+
+BoxQ[_] = False;
+
+NotABox[f_, arg_] :=
+    (Message[f::box, arg]; False);
+
+Scan[(MessageName[#, "box"] = "`1` is not a box. A d-dimensional box is IntervalBox[int1, ..., intd], where each inti is an Interval.")&,
+     {ProveNonNegative, SimpleSolve, RigorousMinimize, RigorousMaximize, NRange,
+     IntervalGraphics}];
+
+
+(*
+IntervalHull[int1, int2, ...] gives the smallest single interval containing every inti.
+IntervalHull[box1, box2, ...] gives the smallest IntervalBox, with a single interval for each side, containing every boxi.
+*)
 
 IntervalHull[Interval[]..] = Interval[];
 
@@ -327,41 +364,37 @@ IntervalHull[] = Interval[];
 IntervalHull[g_Real] :=
     Interval[g];
 
-
-(* a "domain" is a list of intervals. If there are d intervals, this is a subset of R^d. *)
-
-IntervalHull[domains_List] :=
-    Module[{mins, maxs},
-        mins = Map[Min, Transpose[Map[Map[Min, #]&, domains]]];
-        maxs = Map[Max, Transpose[Map[Map[Max, #]&, domains]]];
-        Map[Interval, Transpose[{mins, maxs}]]
-    ]
+IntervalHull[boxes__IntervalBox] :=
+    IntervalBox @@ Map[Apply[IntervalHull], Transpose[Map[Apply[List], {boxes}]]];
 
 
-(* simplifies a list of domains; above dimension 2, only duplicates are removed *)
+(*
+IntervalSimplify[{box1, box2, ...}] gives a list of IntervalBox objects, typically shorter, with the same union. In dimension 1 overlapping and adjacent intervals are merged; in dimension 2 only boxes with the same first interval are merged; in higher dimensions only duplicates are removed.
+*)
 
 IntervalSimplify[{}] = {};
 
-IntervalSimplify[List[gseq__List]] :=
-    Module[{g = {gseq}, dimension, firsts, verticalstrips, un, output},
-        dimension = Length[g[[1]]];
-        Which[
-            dimension === 1,
-                un = IntervalUnion @@ Flatten[g];
-                output = Map[List[Interval[#]]&, List @@ un]
+IntervalSimplify[boxes : {__IntervalBox}] :=
+    Module[{firsts},
+        Switch[Length[First[boxes]],
+            1,
+                Map[IntervalBox[Interval[#]]&, List @@ IntervalUnion @@ Map[First, boxes]]
             ,
-            dimension === 2,
-                firsts = Union[Map[First, g]];
-                verticalstrips = Table[{firsts[[k]], IntervalUnion @@ (Last /@ Select[g, First[#] ===
-                     firsts[[k]]&])}, {k, Length[firsts]}];
-                output = verticalstrips
+            2,
+                firsts = Union[Map[First, boxes]];
+                Table[IntervalBox[x, IntervalUnion @@ Map[Last, Select[boxes, First[#] === x&]]], {x,
+                     firsts}]
             ,
-            dimension > 2,
-                output = Union[g]
-        ];
-        output
-    ]
+            _,
+                Union[boxes]
+        ]
+    ];
 
+
+(*
+IntervalWidth[int] gives Max[int] - Min[int]. Gaps in a multi-part interval are ignored, and IntervalWidth[Interval[]] is -Infinity.
+IntervalWidth[box] gives the list of the widths of the sides of an IntervalBox. Listable.
+*)
 
 SetAttributes[IntervalWidth, Listable];
 
@@ -370,8 +403,16 @@ IntervalWidth[g_Interval] :=
 
 IntervalWidth[g_Real] = 0;
 
+IntervalWidth[box_IntervalBox] :=
+    Map[IntervalWidth, List @@ box];
+
 (* IntervalWidth[Interval[]] is 0, Infinity, or undefined? *)
 
+
+(*
+IntervalRadius[int] gives half of IntervalWidth[int].
+IntervalRadius[box] gives the list of the radii of the sides of an IntervalBox. Listable.
+*)
 
 SetAttributes[IntervalRadius, Listable];
 
@@ -381,6 +422,14 @@ IntervalRadius[g_Interval] :=
 IntervalRadius[g_Real] :=
     0;
 
+IntervalRadius[box_IntervalBox] :=
+    Map[IntervalRadius, List @@ box];
+
+
+(*
+Mignitude[int] gives the smallest absolute value of a point of int; it is 0 exactly when int contains 0.
+Mignitude[box] gives the list of the mignitudes of the sides of an IntervalBox. Listable.
+*)
 
 SetAttributes[Mignitude, Listable];
 
@@ -394,6 +443,14 @@ Mignitude[g_Interval] :=
 Mignitude[g_Real] :=
     Abs[g];
 
+Mignitude[box_IntervalBox] :=
+    Map[Mignitude, List @@ box];
+
+
+(*
+Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Magnitude[Interval[]] is 0.
+Magnitude[box] gives the list of the magnitudes of the sides of an IntervalBox. Listable.
+*)
 
 SetAttributes[Magnitude, Listable];
 
@@ -404,6 +461,9 @@ Magnitude[g_Interval] :=
 
 Magnitude[g_Real] :=
     Abs[g];
+
+Magnitude[box_IntervalBox] :=
+    Map[Magnitude, List @@ box];
 
 
 SetAttributes[IntervalSign, Listable];
@@ -421,11 +481,24 @@ IntervalSign[g_Interval] :=
     ];
 
 
+(*
+IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, is infinite if only one end of int is infinite, and may lie in a gap of a multi-part interval.
+IntervalMidpoint[box] gives the center of an IntervalBox, a list of the midpoints of its sides. Listable.
+*)
+
 SetAttributes[IntervalMidpoint, Listable];
 
 IntervalMidpoint[g_Interval] :=
     (Max[g] + Min[g]) / 2;
 
+IntervalMidpoint[box_IntervalBox] :=
+    Map[IntervalMidpoint, List @@ box];
+
+
+(*
+IntervalCorner[int] gives the point of int closest to 0.
+IntervalCorner[box] gives the point of an IntervalBox closest to the origin, the "corner" of Gavriliu's thesis. Listable.
+*)
 
 SetAttributes[IntervalCorner, Listable];
 
@@ -438,6 +511,14 @@ IntervalCorner[g_Interval] :=
         ]
     ];
 
+IntervalCorner[box_IntervalBox] :=
+    Map[IntervalCorner, List @@ box];
+
+
+(*
+IntervalEqual[int1, int2, ...] gives True if all of the inti have the same Min and the same Max, and False otherwise. Gaps are ignored, so Interval[{0, 1}, {2, 3}] and Interval[{0, 3}] count as equal.
+IntervalEqual[box1, box2, ...] gives True if the boxi have the same dimension and their corresponding sides are equal in this sense.
+*)
 
 IntervalEqual[g_Interval] :=
     True;
@@ -448,6 +529,20 @@ IntervalEqual[g_Interval, h_Interval] :=
 IntervalEqual[g_Interval, h_Interval, j__Interval] :=
     IntervalEqual[g, h] && IntervalEqual[h, j];
 
+IntervalEqual[a_IntervalBox] :=
+    True;
+
+IntervalEqual[a_IntervalBox, b_IntervalBox] :=
+    Length[a] == Length[b] && And @@ MapThread[IntervalEqual, {List @@ a, List @@ b}];
+
+IntervalEqual[a_IntervalBox, b_IntervalBox, c__IntervalBox] :=
+    IntervalEqual[a, b] && IntervalEqual[b, c];
+
+
+(*
+SimplistInteriorPoint[int] gives a point strictly between Min[int] and Max[int]: 0 if possible, and otherwise a dyadic rational with small denominator. It gives Undefined if int has no interior, and ignores gaps in a multi-part interval.
+SimplistInteriorPoint[box] gives a point of R^d, the list of the simplest interior points of the sides of an IntervalBox. Listable.
+*)
 
 SetAttributes[SimplistInteriorPoint, Listable];
 
@@ -493,6 +588,9 @@ SimplistInteriorPoint[g_Interval] :=
         ]
     ];
 
+SimplistInteriorPoint[box_IntervalBox] :=
+    Map[SimplistInteriorPoint, List @@ box];
+
 
 (* A point of g itself: SimplistInteriorPoint[g] can be Undefined, or fall in a gap of g. *)
 
@@ -510,6 +608,9 @@ SamplePoint[g_Interval] :=
         parts = Map[Interval, List @@ g];
         SamplePoint[First[parts[[Ordering[N[IntervalWidth[parts]], -1]]]]]
     ];
+
+SamplePoint[box_IntervalBox] :=
+    Map[SamplePoint, List @@ box];
 
 
 (* An enclosure that is not a real interval (Indeterminate, for example) gives no information.
@@ -547,6 +648,12 @@ LowerBoundValue[v_] :=
     ];
 
 
+(*
+SplitInterval[int] splits int at SimplistInteriorPoint[int], giving a list of two intervals. An int with no interior is not split.
+SplitInterval[box] splits an IntervalBox, giving a list of boxes whose union is the original box.
+The option Method can be "Every Dimension" (default; 2^d boxes), "Fattest Dimension" (2 boxes, split along a widest side), "Random Dimension" (2 boxes), or "Each Dimension" (2d overlapping boxes, one pair for each side).
+*)
+
 SplitInterval[g_Interval] :=
     Module[{sip},
         If[Min[g] == Max[g],
@@ -562,26 +669,26 @@ SplitInterval[g_Interval] :=
         ]
     ];
 
-SplitInterval[box_List] :=
+SplitInterval[box_IntervalBox] :=
     SplitInterval[box, Method -> "Every Dimension"];
 
-SplitInterval[box_List, Method -> "Every Dimension"] :=
-    Tuples[Map[SplitInterval, box]];
+SplitInterval[box_IntervalBox, Method -> "Every Dimension"] :=
+    Map[Apply[IntervalBox], Tuples[Map[SplitInterval, List @@ box]]];
 
 (* sides with no interior are never split *)
 
-SplitSide[box_List, where_Integer] :=
+SplitSide[box_IntervalBox, where_Integer] :=
     Map[ReplacePart[box, where -> #]&, SplitInterval[box[[where]]]];
 
-SplittableSides[box_List] :=
+SplittableSides[box_IntervalBox] :=
     Select[Range[Length[box]], Min[box[[#]]] < Max[box[[#]]]&];
 
-SplitInterval[box_List, Method -> "Fattest Dimension"] :=
+SplitInterval[box_IntervalBox, Method -> "Fattest Dimension"] :=
     Module[{lengths = IntervalWidth[box]},
         SplitSide[box, RandomChoice[Flatten[Position[lengths, Max[lengths], {1}]]]]
     ];
 
-SplitInterval[box_List, Method -> "Random Dimension"] :=
+SplitInterval[box_IntervalBox, Method -> "Random Dimension"] :=
     With[{sides = SplittableSides[box]},
         If[sides === {},
             {box}
@@ -590,7 +697,7 @@ SplitInterval[box_List, Method -> "Random Dimension"] :=
         ]
     ];
 
-SplitInterval[box_List, Method -> "Each Dimension"] :=
+SplitInterval[box_IntervalBox, Method -> "Each Dimension"] :=
     With[{sides = SplittableSides[box]},
         If[sides === {},
             {box}
@@ -602,11 +709,11 @@ SplitInterval[box_List, Method -> "Each Dimension"] :=
 (* For searches that stop at width tol. "Each Dimension" and "Random Dimension" could otherwise
    go on splitting sides that are already short enough, and never finish. *)
 
-SplitForSearch[box_List, "Each Dimension", tol_] :=
+SplitForSearch[box_IntervalBox, "Each Dimension", tol_] :=
     Flatten[Map[SplitSide[box, #]&, Select[SplittableSides[box], IntervalWidth[box[[#]]] >= tol&]], 1
         ];
 
-SplitForSearch[box_List, "Random Dimension", tol_] :=
+SplitForSearch[box_IntervalBox, "Random Dimension", tol_] :=
     With[{sides = Select[SplittableSides[box], IntervalWidth[box[[#]]] >= tol&]},
         If[sides === {},
             {box}
@@ -615,13 +722,17 @@ SplitForSearch[box_List, "Random Dimension", tol_] :=
         ]
     ];
 
-SplitForSearch[box_List, method_, tol_] :=
+SplitForSearch[box_IntervalBox, method_, tol_] :=
     SplitInterval[box, Method -> method];
 
 
 (* ::Section::Closed:: *)
 (*Helper Functions*)
 
+
+(*
+RationalFunctionQ[expr, {x1, x2, ...}] gives True if expr is, as written, a rational function of the xi, and False otherwise. No simplification is attempted, so False means only that the form is not obviously rational.
+*)
 
 RationalFunctionQ[expr_, vars_] :=
     Which[
@@ -641,6 +752,11 @@ RationalFunctionQ[expr_, vars_] :=
             False
     ];
 
+
+(*
+RationalizeInterval[int] gives an interval with rational endpoints that contains int, exceeding it by less than 2^-50 at each end.
+RationalizeInterval[int, eps] allows an excess of less than eps at each end. Each part of a multi-part interval is treated separately.
+*)
 
 RationalizeInterval[g_Interval, prec_ : 2^-50] :=
     Module[{RoundDown, RoundUp},
@@ -692,6 +808,12 @@ RationalizeInterval[g_Interval, prec_ : 2^-50] :=
 
 (*picturing a 1-dimensional interval object*)
 
+(*
+IntervalGraphics[int] gives a Graphics object showing int on the horizontal axis.
+IntervalGraphics[{box1, box2, ...}, IntervalBox[xint, yint]] gives a Graphics object showing the two-dimensional boxes, clipped to the bounded viewing window IntervalBox[xint, yint]. Boxes with area less than 2^-16 of the window are drawn as points.
+IntervalGraphics[boxes, window, directives] applies graphics directives to those points.
+*)
+
 IntervalGraphics[g_Interval] :=
     If[IntervalWidth[g] == 0,
         Graphics[Point[{0, Min[g]}]]
@@ -701,11 +823,11 @@ IntervalGraphics[g_Interval] :=
     ];
 
 
-(*picturing a list of 2-dimensional interval objects*)
+(*picturing a list of 2-dimensional boxes*)
 
-IntervalGraphics[L_List, domain_, opts___] :=
+IntervalGraphics[L : {___IntervalBox}, domain_, opts___] :=
     Module[{intTOrect, rectangles, domainarea, smallrectangles, largerectangles},
-        intTOrect[{A_Interval, B_Interval}] :=
+        intTOrect[IntervalBox[A_Interval, B_Interval]] :=
             Module[{cutA, cutB},
                 cutA = IntervalIntersection[A, domain[[1]]];
                 cutB = IntervalIntersection[B, domain[[2]]];
@@ -721,8 +843,12 @@ IntervalGraphics[L_List, domain_, opts___] :=
         (* separate lists, so that opts affect only the points *)
         Graphics[{Join[{Gray, opts}, smallrectangles], Join[{LightGray, EdgeForm[Directive[Thin, Dashed,
              Blue]]}, largerectangles]}]
-    ];
+    ] /; BoxQ[domain] || NotABox[IntervalGraphics, domain];
 
+
+(*
+RigorousPlot[intF, dom, rng, opts] plots rectangles that cover the part of the graph of f with x in dom and f(x) in rng, where intF is an interval enclosure of f and dom and rng are bounded intervals. The opts are passed to Show.
+*)
 
 RigorousPlot[gapF_, domain_Interval, range_Interval, opts___] :=
     Module[{rectangles, dw, dh, working, quality, out},
@@ -760,13 +886,16 @@ RigorousPlot[gapF_, domain_Interval, range_Interval, opts___] :=
 (*Odds and Ends for enclosures*)
 
 
-NRange[expr_, vars_, domains_] :=
+(*
+NRange[expr, {x1, x2, ...}, IntervalBox[int1, int2, ...]] gives a numerical estimate {min, max} of the range of expr for xi in inti, using NMinimize and NMaximize. The result is not rigorous.
+*)
+
+NRange[expr_, vars_List, box_] :=
     Module[{logicaldomain},
-        logicaldomain = Table[Min[domains[[i]]] <= vars[[i]] <= Max[domains[[i]]], {i, Length[vars]}]
-            ;
+        logicaldomain = Table[Min[box[[i]]] <= vars[[i]] <= Max[box[[i]]], {i, Length[vars]}];
         {First[NMinimize[{expr, logicaldomain}, vars]], First[NMaximize[{expr, logicaldomain}, vars]]
             }
-    ];
+    ] /; BoxQ[box] || NotABox[NRange, box];
 
 
 (* the value at a point, or Interval[] if it is not defined there *)
@@ -786,9 +915,17 @@ MonotonePart[expr_, var_, {a_, b_}] :=
 
 (* If int is a single point, the result is the value there. *)
 
+(*
+MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on the interior of each part of int. One-sided limits are used at the ends, so expr need not be defined there. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.
+*)
+
 MonotoneEnclosure[expr_, var_, int_Interval] :=
     PiecewiseMonotoneEnclosure[expr, var, {}, int];
 
+
+(*
+PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone between consecutive ci. One-sided limits are used at the ends of int and at the ci, so expr can have a pole or a jump at a ci. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.
+*)
 
 PiecewiseMonotoneEnclosure[expr_, var_, criticalvalues_List, int_Interval] :=
     Module[{AsInterval, OnPart},
@@ -817,9 +954,13 @@ PiecewiseMonotoneEnclosure[expr_, var_, criticalvalues_List, int_Interval] :=
 (*Solving Equations*)
 
 
+(*
+SimpleSolve[f, intF, box, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given IntervalBox, where intF is an interval enclosure of f. Only intF is used; f itself is never evaluated. A box in the list need not contain a zero. The option SplittingMethod (default "Fattest Dimension") is as for Method in SplitInterval.
+*)
+
 Options[SimpleSolve] = {SplittingMethod -> "Fattest Dimension"};
 
-SimpleSolve[f_, gapF_, box_List, domainepsilon_, OptionsPattern[]] :=
+SimpleSolve[f_, gapF_, box_, domainepsilon_, OptionsPattern[]] :=
     Module[{x, working, finished, new, seen = <||>, method = OptionValue[SplittingMethod]},
         working = CreateDataStructure["Stack"];
         finished = CreateDataStructure["Queue"];
@@ -842,10 +983,13 @@ SimpleSolve[f_, gapF_, box_List, domainepsilon_, OptionsPattern[]] :=
             ]
         ];
         Normal[finished]
-    ];
+    ] /; BoxQ[box] || NotABox[SimpleSolve, box];
 
 
-(* This is one-dimensional Newton's Method *)
+(*
+NewtonsMethod[f, intDf, int] gives an interval, possibly with several parts, that contains every zero of f in the interval int. Here f is a function of one variable and intDf is an interval enclosure of its derivative f', not of f. f must be continuous on each part of int and differentiable in its interior. The result Interval[] proves that f has no zero in int; a nonempty result does not prove that one exists.
+Options: AccuracyGoal and PrecisionGoal (default 8), which set the target width; MaxRecursion (default 10).
+*)
 
 Options[NewtonsMethod] = {PrecisionGoal -> 8, AccuracyGoal -> 8, MaxRecursion -> 10};
 
@@ -904,13 +1048,18 @@ NewtonsMethod[f_, df_, domain_Interval, OptionsPattern[]] :=
 (*Proving Inequalities*)
 
 
+(*
+ProveNonNegative[f, intF, box] attempts to prove f >= 0 on an IntervalBox, where intF is an interval enclosure of f. It gives {fail, undecided, proved}.
+fail is {} or {point, value}, one point where f is negative; the search stops when one is found. undecided and proved are lists of boxes. When fail and undecided are both {}, f >= 0 is proved at every point of the box where f is defined. Points where f is not defined are ignored.
+Options: MaxDepth (default 10), the number of times to subdivide; SplittingMethod (default "Every Dimension"), as for Method in SplitInterval; Certificate (default True), where False keeps only the last undecided and the last proved box.
+*)
+
 Options[ProveNonNegative] = {Certificate -> True, MaxDepth -> 10, SplittingMethod -> "Every Dimension"
     };
 
-ProveNonNegative[F_, gapF_, box_List, OptionsPattern[]] :=
+ProveNonNegative[F_, gapF_, box_, OptionsPattern[]] :=
     Module[
-        {GoDeeper, stillworking = True, works = {}, unsettled = {}, fails = {}, seen = <||>, v = Length[
-            box]}
+        {GoDeeper, stillworking = True, works = {}, unsettled = {}, fails = {}, seen = <||>}
         ,
         (* "Each Dimension" reaches the same box by several routes *)
         GoDeeper[depth_, sdm_] /; OptionValue[SplittingMethod] === "Each Dimension" && KeyExistsQ[seen,
@@ -957,13 +1106,18 @@ ProveNonNegative[F_, gapF_, box_List, OptionsPattern[]] :=
                 ]
             ];
         GoDeeper[OptionValue[MaxDepth], box];
-        {fails, Partition[Flatten[unsettled], Length[box]], Partition[Flatten[works], Length[box]]}
-    ]
+        {fails, Flatten[{unsettled}], Flatten[{works}]}
+    ] /; BoxQ[box] || NotABox[ProveNonNegative, box];
 
 
 (* ::Section::Closed:: *)
 (*Integration*)
 
+
+(*
+IntervalIntegrate[intF, int] gives an interval containing the integral of f over the bounded interval int, where intF is an interval enclosure of f. f must be defined almost everywhere on int.
+Options: ErrorBound (default 10^-4), the target width of the result; DomainBound (default 10^-5), the fraction of the width of int below which pieces are not subdivided further. The result can be wider than ErrorBound if DomainBound is reached first.
+*)
 
 Options[IntervalIntegrate] = {ErrorBound -> 10^-4, DomainBound -> 10^-5};
 
@@ -1007,28 +1161,37 @@ IntervalIntegrate[gapF_, domain_Interval, OptionsPattern[]] :=
 (*Global Optimization*)
 
 
+(*
+RigorousMinimize[f, intF, box] gives {val, boxes}, where val is an interval containing the global minimum of f on the given IntervalBox and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. Points where f is not defined are ignored, and the result is {Interval[], {}} if intF shows that f is not defined anywhere on the box.
+Options: RangeTolerance and DomainTolerance (default 2^-20), where a box is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default "Fattest Dimension"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces the list of boxes by a single box containing them all, whose sides are Interval[] if there are none.
+*)
+
 Options[RigorousMinimize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
      -> 2^-20, RangeTolerance -> 2^-20};
 
-RigorousMinimize[F_, gapF_, box_List, opts___] :=
+RigorousMinimize[F_, gapF_, box_, opts___] :=
     Module[{newF, newgapF, vals, domains},
         newF[x___] := -F[x];
         newgapF[x___] := -gapF[x];
         {vals, domains} = RigorousMaximize[newF, newgapF, box, opts];
         {-vals, domains}
-    ];
+    ] /; BoxQ[box] || NotABox[RigorousMinimize, box];
+
+(*
+RigorousMaximize[f, intF, box] gives {val, boxes}, where val is an interval containing the global maximum of f on the given IntervalBox and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. The options are those of RigorousMinimize.
+*)
 
 Options[RigorousMaximize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
      -> 2^-20, RangeTolerance -> 2^-20};
 
-RigorousMaximize[F_, gapF_, box_List, OptionsPattern[]] :=
+RigorousMaximize[F_, gapF_, box_, OptionsPattern[]] :=
     IntervalMaximize[F, gapF, box, OptionValue[DetailedOutput], OptionValue[SplittingMethod], OptionValue[
-        DomainTolerance], OptionValue[RangeTolerance]];
+        DomainTolerance], OptionValue[RangeTolerance]] /; BoxQ[box] || NotABox[RigorousMaximize, box];
 
 (* lowerbound and upperbound bound the maximum. The queues working, potential and successful hold
    the boxes left to split, the boxes small enough to stop at, and the boxes in the output. *)
 
-IntervalMaximize[F_, gapF_, box_List, DetailedOutput_, SplittingMethod_, DomainTolerance_, RangeTolerance_
+IntervalMaximize[F_, gapF_, box_IntervalBox, DetailedOutput_, SplittingMethod_, DomainTolerance_, RangeTolerance_
     ] :=
     Module[
         {upperbound, lowerbound, working, potential, successful, rank, fmin, fmax, subdomains, dom, int,
@@ -1081,13 +1244,13 @@ IntervalMaximize[F_, gapF_, box_List, DetailedOutput_, SplittingMethod_, DomainT
                 IntervalSimplify[Normal[successful]]
                 ,
                 If[successful["EmptyQ"],
-                    {}
+                    Map[Interval[]&, box]
                     ,
-                    IntervalHull[Normal[successful]]
+                    IntervalHull @@ Normal[successful]
                 ]
             ];
         {
-            If[where === {},
+            If[successful["EmptyQ"],
                 Interval[]
                 ,
                 Interval[{lowerbound, upperbound}]

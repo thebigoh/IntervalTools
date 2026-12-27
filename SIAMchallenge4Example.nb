@@ -6,16 +6,6 @@
 (* CreatedBy='Mathematica 12.0' *)
 
 (*CacheID: 234*)
-(* Internal cache information:
-NotebookFileLineBreakTest
-NotebookFileLineBreakTest
-NotebookDataPosition[       158,          7]
-NotebookDataLength[     38215,       1007]
-NotebookOptionsPosition[     33836,        934]
-NotebookOutlinePosition[     34233,        950]
-CellTagsIndexPosition[     34190,        947]
-WindowFrame->Normal*)
-
 (* Beginning of Notebook Content *)
 Notebook[{
 Cell[BoxData[
@@ -244,7 +234,7 @@ Cell[BoxData[{
      RowBox[{"b", ",", "w"}], "}"}], "=", 
     RowBox[{"RigorousMinimize", "[", 
      RowBox[{"f", ",", "f", ",", 
-      RowBox[{"{", 
+      RowBox[{"IntervalBox", "[", 
        RowBox[{
         RowBox[{"Interval", "[", 
          RowBox[{"{", 
@@ -258,7 +248,7 @@ Cell[BoxData[{
           RowBox[{
            RowBox[{"-", 
             SqrtBox["2"]}], ",", 
-           SqrtBox["2"]}], "}"}], "]"}]}], "}"}]}], "]"}]}], ";"}], 
+           SqrtBox["2"]}], "}"}], "]"}]}], "]"}]}], "]"}]}], ";"}], 
   "]"}], "\[IndentingNewLine]", 
  RowBox[{"{", 
   RowBox[{"b", ",", 
@@ -352,7 +342,7 @@ Cell[BoxData[
      RowBox[{
       RowBox[{"IntervalGraphics", "[", 
        RowBox[{"w", ",", 
-        RowBox[{"{", 
+        RowBox[{"IntervalBox", "[", 
          RowBox[{
           RowBox[{"Interval", "[", 
            RowBox[{"{", 
@@ -365,7 +355,7 @@ Cell[BoxData[
             RowBox[{
              RowBox[{"-", 
               RowBox[{"Sqrt", "[", "2", "]"}]}], ",", 
-             RowBox[{"Sqrt", "[", "2", "]"}]}], "}"}], "]"}]}], "}"}]}], 
+             RowBox[{"Sqrt", "[", "2", "]"}]}], "}"}], "]"}]}], "]"}]}], 
        "]"}], ",", 
       RowBox[{"Axes", "->", "True"}], ",", 
       RowBox[{"PlotRange", "->", 
@@ -547,8 +537,8 @@ Cell[BoxData[
      RowBox[{"b2", ",", "w2"}], "}"}], "=", 
     RowBox[{"RigorousMinimize", "[", 
      RowBox[{"f", ",", "f", ",", 
-      RowBox[{"{", 
-       RowBox[{"Xinterval", ",", "Yinterval"}], "}"}], ",", 
+      RowBox[{"IntervalBox", "[", 
+       RowBox[{"Xinterval", ",", "Yinterval"}], "]"}], ",", 
       RowBox[{"DomainTolerance", "->", 
        SuperscriptBox["2", 
         RowBox[{"-", "21"}]]}], ",", 
@@ -699,8 +689,8 @@ Cell[BoxData[
      RowBox[{"b3", ",", "w3"}], "}"}], "=", 
     RowBox[{"RigorousMinimize", "[", 
      RowBox[{"f", ",", "f", ",", 
-      RowBox[{"{", 
-       RowBox[{"Xinterval", ",", "Yinterval"}], "}"}], ",", 
+      RowBox[{"IntervalBox", "[", 
+       RowBox[{"Xinterval", ",", "Yinterval"}], "]"}], ",", 
       RowBox[{"DomainTolerance", "->", 
        SuperscriptBox["2", 
         RowBox[{"-", "22"}]]}], ",", 
@@ -846,7 +836,7 @@ Cell[BoxData[
      RowBox[{
       RowBox[{"IntervalGraphics", "[", 
        RowBox[{"w3", ",", 
-        RowBox[{"{", 
+        RowBox[{"IntervalBox", "[", 
          RowBox[{
           RowBox[{"Interval", "[", 
            RowBox[{"{", 
@@ -859,7 +849,7 @@ Cell[BoxData[
             RowBox[{
              RowBox[{"-", 
               RowBox[{"Sqrt", "[", "2", "]"}]}], ",", 
-             RowBox[{"Sqrt", "[", "2", "]"}]}], "}"}], "]"}]}], "}"}]}], 
+             RowBox[{"Sqrt", "[", "2", "]"}]}], "}"}], "]"}]}], "]"}]}], 
        "]"}], ",", 
       RowBox[{"Axes", "->", "True"}], ",", 
       RowBox[{"PlotRange", "->", 
@@ -939,77 +929,3 @@ StyleDefinitions->"Default.nb",
 ExpressionUUID->"c4a02817-b303-44a9-ba8c-c69045a774c1"
 ]
 (* End of Notebook Content *)
-
-(* Internal cache information *)
-(*CellTagsOutline
-CellTagsIndex->{}
-*)
-(*CellTagsIndex
-CellTagsIndex->{}
-*)
-(*NotebookFileOutline
-Notebook[{
-Cell[558, 20, 204, 3, 30, "Input",ExpressionUUID->"0080e77f-9232-450c-af8f-da62b9aae7dc"],
-Cell[765, 25, 295, 7, 35, "Text",ExpressionUUID->"ea5eccea-cd49-41e5-90f4-8b5d137dec20"],
-Cell[1063, 34, 1030, 30, 47, "Input",ExpressionUUID->"8fc06cb9-f862-40f2-b616-212d12d0ad1d"],
-Cell[2096, 66, 464, 12, 35, "Text",ExpressionUUID->"620af7d7-7ca4-46bc-9956-9ee1517f22b0"],
-Cell[2563, 80, 174, 3, 35, "Text",ExpressionUUID->"a54c4d8a-5b69-4f7f-9476-f4f4cc5c711d"],
-Cell[CellGroupData[{
-Cell[2762, 87, 424, 8, 52, "Input",ExpressionUUID->"e0fe16e5-1a74-4073-8d44-a794f7fffcc9"],
-Cell[3189, 97, 485, 12, 50, "Output",ExpressionUUID->"01b28797-87b8-4373-bad1-d7bd8b941547"],
-Cell[3677, 111, 449, 10, 34, "Output",ExpressionUUID->"303b9a1c-1178-43d3-92d5-9d3cdfff1896"]
-}, Open  ]],
-Cell[4141, 124, 966, 30, 35, "Text",ExpressionUUID->"7dd66713-b6f7-48b8-89ee-a8a050b2b02b"],
-Cell[CellGroupData[{
-Cell[5132, 158, 1236, 35, 91, "Input",ExpressionUUID->"05426af7-1aa1-43d3-b5e5-018d1fcc1f09"],
-Cell[6371, 195, 565, 14, 50, "Output",ExpressionUUID->"b41bfe48-ccf2-4af2-a31c-f2a39685eb99"],
-Cell[6939, 211, 503, 11, 34, "Output",ExpressionUUID->"66061237-9b8c-4f7d-90a1-3fe1b261907e"]
-}, Open  ]],
-Cell[7457, 225, 410, 9, 36, "Text",ExpressionUUID->"ac0c65b1-42f0-4e24-b294-4e776d71a92a"],
-Cell[CellGroupData[{
-Cell[7892, 238, 1226, 33, 59, "Input",ExpressionUUID->"fa8a701c-7a01-413d-891d-0459ea7f05d4"],
-Cell[9121, 273, 355, 7, 34, "Output",ExpressionUUID->"e3381e3f-31f5-440e-8094-0a49d40f49a3"],
-Cell[9479, 282, 2115, 54, 150, "Output",ExpressionUUID->"7fee1c3f-ed67-40ea-bb95-1fdb83fa4ee1"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[11631, 341, 1738, 49, 73, "Input",ExpressionUUID->"3f208a74-b74d-434c-9ba9-ed3fe8349442"],
-Cell[13372, 392, 2001, 40, 470, "Output",ExpressionUUID->"57856726-112d-4319-99f2-75b65439a0e8"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[15410, 437, 638, 16, 73, "Input",ExpressionUUID->"971ded27-b806-4b31-9135-e7a542b35eda"],
-Cell[16051, 455, 484, 11, 50, "Output",ExpressionUUID->"2fde5295-52e8-4b79-b53d-5cbdee33746c"],
-Cell[16538, 468, 448, 9, 50, "Output",ExpressionUUID->"1d1e052c-aa59-429f-91e4-294afe1a3089"],
-Cell[16989, 479, 734, 18, 34, "Output",ExpressionUUID->"0f631e43-d46a-4c0d-8240-48f806cd6432"]
-}, Open  ]],
-Cell[17738, 500, 1218, 29, 63, "Text",ExpressionUUID->"2544ce10-e514-4064-b4e7-deadd7449c95"],
-Cell[18959, 531, 281, 6, 35, "Text",ExpressionUUID->"ba741156-d2a3-44f5-a341-6ba1049d87b7"],
-Cell[CellGroupData[{
-Cell[19265, 541, 768, 19, 33, "Input",ExpressionUUID->"716cae37-8d92-4a43-ba46-1a647ba4646f"],
-Cell[20036, 562, 298, 5, 34, "Output",ExpressionUUID->"f1c34d79-70a9-46f9-a3c8-48a954e8bd86"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[20371, 572, 828, 21, 94, "Input",ExpressionUUID->"982314a2-beb9-4c6e-8ca7-31ddf97ec460"],
-Cell[21202, 595, 2051, 52, 150, "Output",ExpressionUUID->"797e308b-03db-4926-b9c5-dd2a35c6cbee"],
-Cell[23256, 649, 410, 10, 50, "Output",ExpressionUUID->"74d5ea0b-3dc7-4dbd-a87c-43e1ac627024"],
-Cell[23669, 661, 368, 8, 50, "Output",ExpressionUUID->"32a4de0d-d636-44b9-8457-364257f19723"],
-Cell[24040, 671, 674, 17, 34, "Output",ExpressionUUID->"730cb86e-6fa4-4d3e-9ce8-ac4b4f47e8d1"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[24751, 693, 816, 19, 33, "Input",ExpressionUUID->"63ac4a34-3ef3-4ead-9410-bfd48a7c9888"],
-Cell[25570, 714, 208, 4, 34, "Output",ExpressionUUID->"2aa16961-2fe1-426e-ae42-a095e1cb3e14"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[25815, 723, 727, 18, 94, "Input",ExpressionUUID->"5265a7c0-2329-4984-b019-36f5c88a6cb4"],
-Cell[26545, 743, 2012, 52, 160, "Output",ExpressionUUID->"5ddec36f-ee98-482b-9672-5f0597d0c6a0"],
-Cell[28560, 797, 366, 9, 50, "Output",ExpressionUUID->"016e791c-5204-45e1-aeac-f614427b2d5b"],
-Cell[28929, 808, 326, 7, 50, "Output",ExpressionUUID->"0b7c13f7-31b8-4f15-84be-2d29581a0eeb"],
-Cell[29258, 817, 515, 13, 34, "Output",ExpressionUUID->"9af96b2d-a5af-41c9-b105-b65eaa3557c6"]
-}, Open  ]],
-Cell[CellGroupData[{
-Cell[29810, 835, 1909, 51, 115, "Input",ExpressionUUID->"18eb03e7-7900-4751-84d8-71699ab1071e"],
-Cell[31722, 888, 2098, 43, 493, "Output",ExpressionUUID->"1c5017a1-999a-4056-aec6-237221872199"]
-}, Open  ]]
-}
-]
-*)
-

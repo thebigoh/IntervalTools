@@ -30,6 +30,15 @@ What follows from this:
 - This definition does not reveal whether f is defined on all of I. `NewtonsMethod` needs f to be continuous on each part of its interval and differentiable in the interior, and `IntervalIntegrate` needs f to be defined almost everywhere. Neither checks this.
 - Powers with a fractional exponent are real only for nonnegative bases, as in Mathematica: `(-8)^(1/3)` is not real. Use `CubeRoot` or `Surd` for real odd roots.
 
+## Boxes
+
+A d-dimensional box is `IntervalBox[int1, ..., intd]`, the set of points `{x1, ..., xd}` with each `xi` in `inti`. For example, `IntervalBox[Interval[{1, 2}], Interval[{1, 5}]]` is a rectangle. A list is never a box: it is a point of R^d, or several separate intervals or boxes.
+
+- Functions that work on a box, such as `ProveNonNegative`, `SimpleSolve`, `RigorousMinimize` and `RigorousMaximize`, need an `IntervalBox`, even in one dimension: `RigorousMinimize[f, intF, IntervalBox[Interval[{0, 1}]]]`. The boxes they return are also `IntervalBox` objects.
+- `NewtonsMethod`, `IntervalIntegrate`, `RigorousPlot`, `MonotoneEnclosure` and `PiecewiseMonotoneEnclosure` are for functions of one variable, and take an `Interval`.
+- `f @@ box` applies a function of d variables to a box, and `box[[i]]` is its i-th side.
+- `IntervalWidth[box]`, `IntervalMidpoint[box]` and similar functions give a list with one entry for each side.
+
 ## Metadata
       Author: Kevin O'Bryant
       Date:   May 7, 2020
