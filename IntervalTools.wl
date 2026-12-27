@@ -9,6 +9,7 @@
 
 
 (* Requires Mathematica 12.1 or later, for CreateDataStructure. *)
+
 BeginPackage["IntervalTools`"];
 
 
@@ -114,27 +115,52 @@ Begin["`Private`"]
 (* Mathematica already works this way at poles, as in 1/Interval[{0,3}], but leaves expressions
    like Log[Interval[{-1,1}]] unevaluated. dom is the closure of the domain, and excluded lists the
    endpoints of dom that are not in the domain. *)
-MissedPart[{a_,b_},excluded_]:=a==b&&AnyTrue[excluded,a==#&];
-LeavesDomain[g_Interval,dom_Interval,excluded_List]:=
-	TrueQ[Min[g]<=Max[g]]&&(Not[IntervalMemberQ[dom,g]]||AnyTrue[List@@g,MissedPart[#,excluded]&]);
-ToDomain[g_Interval,dom_Interval,excluded_List]:=
-	Interval@@Select[List@@IntervalIntersection[g,dom],Not[MissedPart[#,excluded]]&];
-RestrictToDomain[f_,dom_,excluded_]:=
-	(Interval/:f[g_Interval]:=f[ToDomain[g,dom,excluded]]/;LeavesDomain[g,dom,excluded]);
+
+MissedPart[{a_, b_}, excluded_] :=
+    a == b && AnyTrue[excluded, a == #&];
+
+LeavesDomain[g_Interval, dom_Interval, excluded_List] :=
+    TrueQ[Min[g] <= Max[g]] && (Not[IntervalMemberQ[dom, g]] || AnyTrue[List @@ g, MissedPart[#, excluded
+        ]&]);
+
+ToDomain[g_Interval, dom_Interval, excluded_List] :=
+    Interval @@ Select[List @@ IntervalIntersection[g, dom], Not[MissedPart[#, excluded]]&];
+
+RestrictToDomain[f_, dom_, excluded_] :=
+    (Interval /: f[g_Interval] := f[ToDomain[g, dom, excluded]] /; LeavesDomain[g, dom, excluded]);
 
 
 (* ArcCoth, ArcSec, ArcCsc and ArcSech reduce to these *)
+
 Unprotect[Interval];
-RestrictToDomain[Log,Interval[{0,Infinity}],{0}];
-RestrictToDomain[ArcSin,Interval[{-1,1}],{}];
-RestrictToDomain[ArcCos,Interval[{-1,1}],{}];
-RestrictToDomain[ArcTanh,Interval[{-1,1}],{-1,1}];
-RestrictToDomain[ArcCosh,Interval[{1,Infinity}],{}];
-Interval/:Power[g_Interval,p_Rational]:=
-	With[{excluded=If[p<0,{0},{}]},
-		Power[ToDomain[g,Interval[{0,Infinity}],excluded],p]/;LeavesDomain[g,Interval[{0,Infinity}],excluded]];
-Interval/:Power[g_Interval,p_Integer?Negative]:=
-	Power[ToDomain[g,Interval[{-Infinity,Infinity}],{0}],p]/;LeavesDomain[g,Interval[{-Infinity,Infinity}],{0}];
+
+RestrictToDomain[Log, Interval[{0, Infinity}], {0}];
+
+RestrictToDomain[ArcSin, Interval[{-1, 1}], {}];
+
+RestrictToDomain[ArcCos, Interval[{-1, 1}], {}];
+
+RestrictToDomain[ArcTanh, Interval[{-1, 1}], {-1, 1}];
+
+RestrictToDomain[ArcCosh, Interval[{1, Infinity}], {}];
+
+Interval /: Power[g_Interval, p_Rational] :=
+    With[{
+        excluded =
+            If[p < 0,
+                {0}
+                ,
+                {}
+            ]
+    },
+        Power[ToDomain[g, Interval[{0, Infinity}], excluded], p] /; LeavesDomain[g, Interval[{0, Infinity
+            }], excluded]
+    ];
+
+Interval /: Power[g_Interval, p_Integer?Negative] :=
+    Power[ToDomain[g, Interval[{-Infinity, Infinity}], {0}], p] /; LeavesDomain[g, Interval[{-Infinity,
+         Infinity}], {0}];
+
 Protect[Interval];
 
 
@@ -160,24 +186,90 @@ Protect[Interval];
    -5/2 <= s < -2: X < 0, 1/(1-s) < 1/3, psi(1+s/2) >= psi(-1/4) > 2.914, so Zeta'/Zeta < -0.5.
                   Here Zeta > 0, so Zeta' < 0.
    No rule is given for Zeta' below 1: that would need Zeta'' < 0, which is not proved here. *)
+
 (* each gives a list of pairs *)
-ZetaPart[{a_,b_}]:=Which[
-	a==1==b, {},
-	a>=1, {{If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]}},
-	a<-5/2, {{-Infinity,Infinity}},
-	b<=1, {{If[b==1,-Infinity,Zeta[b]],Zeta[a]}},
-	True, Join[ZetaPart[{a,1}],ZetaPart[{1,b}]]];
-ZetaPrimePart[{a_,b_}]:=Which[
-	a==1==b, {},
-	a>=1, {{If[a==1,-Infinity,Zeta'[a]],If[b==Infinity,0,Zeta'[b]]}},
-	True, {{-Infinity,Infinity}}];
+
+ZetaPart[{a_, b_}] :=
+    Which[
+        a == 1 == b,
+            {}
+        ,
+        a >= 1,
+            {
+                {
+                    If[b == Infinity,
+                        1
+                        ,
+                        Zeta[b]
+                    ]
+                    ,
+                    If[a == 1,
+                        Infinity
+                        ,
+                        Zeta[a]
+                    ]
+                }
+            }
+        ,
+        a < -5/2,
+            {{-Infinity, Infinity}}
+        ,
+        b <= 1,
+            {
+                {
+                    If[b == 1,
+                        -Infinity
+                        ,
+                        Zeta[b]
+                    ]
+                    ,
+                    Zeta[a]
+                }
+            }
+        ,
+        True,
+            Join[ZetaPart[{a, 1}], ZetaPart[{1, b}]]
+    ];
+
+ZetaPrimePart[{a_, b_}] :=
+    Which[
+        a == 1 == b,
+            {}
+        ,
+        a >= 1,
+            {
+                {
+                    If[a == 1,
+                        -Infinity
+                        ,
+                        Zeta'[a]
+                    ]
+                    ,
+                    If[b == Infinity,
+                        0
+                        ,
+                        Zeta'[b]
+                    ]
+                }
+            }
+        ,
+        True,
+            {{-Infinity, Infinity}}
+    ];
 
 
 Unprotect[Interval];
-Interval/:Zeta[Interval[]]=Interval[];
-Interval/:Zeta[g_Interval]:=Interval@@Join@@Map[ZetaPart,List@@g]/;TrueQ[Min[g]<=Max[g]];
-Interval/:Zeta'[Interval[]]=Interval[];
-Interval/:Zeta'[g_Interval]:=Interval@@Join@@Map[ZetaPrimePart,List@@g]/;TrueQ[Min[g]<=Max[g]];
+
+Interval /: Zeta[Interval[]] = Interval[];
+
+Interval /: Zeta[g_Interval] :=
+    Interval @@ Join @@ Map[ZetaPart, List @@ g] /; TrueQ[Min[g] <= Max[g]];
+
+Interval /: Zeta'[Interval[]] = Interval[];
+
+Interval /: Zeta'[g_Interval] :=
+    Interval @@ Join @@ Map[ZetaPrimePart, List @@ g] /; TrueQ[Min[g] <= Max[g]];
+
 Protect[Interval];
 
 
@@ -186,7 +278,10 @@ Protect[Interval];
 
 
 Unprotect[Interval];
-Interval /: CubeRoot[g_Interval] := Map[CubeRoot,g];
+
+Interval /: CubeRoot[g_Interval] :=
+    Map[CubeRoot, g];
+
 Protect[Interval];
 
 
@@ -195,11 +290,19 @@ Protect[Interval];
 
 
 Unprotect[Interval];
-Interval /: Surd[g_Interval,0] := Interval[]; (* undefined everywhere *)
-Interval /: Surd[g_Interval,n_Integer?Negative] := 1/Surd[g,-n];
-Interval /: Surd[g_Interval,n_Integer?EvenQ] :=
-	Surd[ToDomain[g,Interval[{0,Infinity}],{}],n]/;LeavesDomain[g,Interval[{0,Infinity}],{}];
-Interval /: Surd[g_Interval,n_Integer] := Map[Surd[#,n]&,g];
+
+Interval /: Surd[g_Interval, 0] :=
+    Interval[]; (* undefined everywhere *)
+
+Interval /: Surd[g_Interval, n_Integer?Negative] :=
+    1 / Surd[g, -n];
+
+Interval /: Surd[g_Interval, n_Integer?EvenQ] :=
+    Surd[ToDomain[g, Interval[{0, Infinity}], {}], n] /; LeavesDomain[g, Interval[{0, Infinity}], {}];
+
+Interval /: Surd[g_Interval, n_Integer] :=
+    Map[Surd[#, n]&, g];
+
 Protect[Interval];
 
 
@@ -211,224 +314,376 @@ Protect[Interval];
 (*Interval Operations*)
 
 
-RealInterval = Interval[{-Infinity,Infinity}];
+RealInterval = Interval[{-Infinity, Infinity}];
 
 
-IntervalHull[Interval[]..]=Interval[];
-IntervalHull[g___Interval]:=Interval[{Min[Map[Min,{g}]],Max[Map[Max,{g}]]}];
-IntervalHull[]=Interval[];
-IntervalHull[g_Real] := Interval[g];
+IntervalHull[Interval[]..] = Interval[];
+
+IntervalHull[g___Interval] :=
+    Interval[{Min[Map[Min, {g}]], Max[Map[Max, {g}]]}];
+
+IntervalHull[] = Interval[];
+
+IntervalHull[g_Real] :=
+    Interval[g];
 
 
 (* a "domain" is a list of intervals. If there are d intervals, this is a subset of R^d. *)
-IntervalHull[domains_List]:=Module[{mins,maxs},
-mins=Map[Min,Transpose[Map[Map[Min,#]&,domains]]];
-maxs=Map[Max,Transpose[Map[Map[Max,#]&,domains]]];
-Map[Interval,Transpose[{mins,maxs}]]]
+
+IntervalHull[domains_List] :=
+    Module[{mins, maxs},
+        mins = Map[Min, Transpose[Map[Map[Min, #]&, domains]]];
+        maxs = Map[Max, Transpose[Map[Map[Max, #]&, domains]]];
+        Map[Interval, Transpose[{mins, maxs}]]
+    ]
 
 
-(* simplifies a list of domains *)
-IntervalSimplify[{}]={};
-IntervalSimplify[List[gseq__List]]:=
-Module[
-{
-g={gseq},
-dimension,
-firsts,
-verticalstrips,
-un,(*temperary storage*)
-output
-},
-dimension=Length[g[[1]]];
-Which[
-dimension===1,
-	un=IntervalUnion@@Flatten[g];
-	output=Map[List[Interval[#]]&,List@@un],
-dimension === 2,
-	firsts=Union[Map[First,g]];
-	verticalstrips=Table[
-					{firsts[[k]],IntervalUnion@@(Last/@Select[g,First[#]===firsts[[k]]&])}
-					,{k,Length[firsts]}];
-	output=verticalstrips,
-dimension  > 2, (* boxes are not merged, only duplicates are removed *)
-	output=Union[g]
-];
-output]
+(* simplifies a list of domains; above dimension 2, only duplicates are removed *)
+
+IntervalSimplify[{}] = {};
+
+IntervalSimplify[List[gseq__List]] :=
+    Module[{g = {gseq}, dimension, firsts, verticalstrips, un, output},
+        dimension = Length[g[[1]]];
+        Which[
+            dimension === 1,
+                un = IntervalUnion @@ Flatten[g];
+                output = Map[List[Interval[#]]&, List @@ un]
+            ,
+            dimension === 2,
+                firsts = Union[Map[First, g]];
+                verticalstrips = Table[{firsts[[k]], IntervalUnion @@ (Last /@ Select[g, First[#] ===
+                     firsts[[k]]&])}, {k, Length[firsts]}];
+                output = verticalstrips
+            ,
+            dimension > 2,
+                output = Union[g]
+        ];
+        output
+    ]
 
 
-SetAttributes[IntervalWidth,Listable];
-IntervalWidth[g_Interval] := Max[g]-Min[g];
-IntervalWidth[g_Real]=0;
+SetAttributes[IntervalWidth, Listable];
+
+IntervalWidth[g_Interval] :=
+    Max[g] - Min[g];
+
+IntervalWidth[g_Real] = 0;
+
 (* IntervalWidth[Interval[]] is 0, Infinity, or undefined? *)
 
 
-SetAttributes[IntervalRadius,Listable];
-IntervalRadius[g_Interval] := (Max[g]-Min[g])/2;
-IntervalRadius[g_Real] := 0;
+SetAttributes[IntervalRadius, Listable];
+
+IntervalRadius[g_Interval] :=
+    (Max[g] - Min[g]) / 2;
+
+IntervalRadius[g_Real] :=
+    0;
 
 
-SetAttributes[Mignitude,Listable];
-Mignitude[g_Interval] := If[IntervalMemberQ[g,0],0,Min[Abs[List@@g]]];
-Mignitude[g_Real]  := Abs[g];
+SetAttributes[Mignitude, Listable];
+
+Mignitude[g_Interval] :=
+    If[IntervalMemberQ[g, 0],
+        0
+        ,
+        Min[Abs[List @@ g]]
+    ];
+
+Mignitude[g_Real] :=
+    Abs[g];
 
 
-SetAttributes[Magnitude,Listable];
+SetAttributes[Magnitude, Listable];
+
 Magnitude[Interval[]] = 0;
-Magnitude[g_Interval] := Max[Abs[Max[g]],Abs[Min[g]]];
-Magnitude[g_Real] := Abs[g];
+
+Magnitude[g_Interval] :=
+    Max[Abs[Max[g]], Abs[Min[g]]];
+
+Magnitude[g_Real] :=
+    Abs[g];
 
 
-SetAttributes[IntervalSign,Listable];
-IntervalSign[g_Interval] := Which[Max[g]<=0,  -1, Min[g]>=0,  1, True, 0];
+SetAttributes[IntervalSign, Listable];
+
+IntervalSign[g_Interval] :=
+    Which[
+        Max[g] <= 0,
+            -1
+        ,
+        Min[g] >= 0,
+            1
+        ,
+        True,
+            0
+    ];
 
 
-SetAttributes[IntervalMidpoint,Listable];
-IntervalMidpoint[g_Interval] := (Max[g] + Min[g]) / 2;
+SetAttributes[IntervalMidpoint, Listable];
+
+IntervalMidpoint[g_Interval] :=
+    (Max[g] + Min[g]) / 2;
 
 
-SetAttributes[IntervalCorner,Listable];
-IntervalCorner[g_Interval] := With[{m=Mignitude[g]},If[g===Interval[]||IntervalMemberQ[g,m],m,-m]];
+SetAttributes[IntervalCorner, Listable];
+
+IntervalCorner[g_Interval] :=
+    With[{m = Mignitude[g]},
+        If[g === Interval[] || IntervalMemberQ[g, m],
+            m
+            ,
+            -m
+        ]
+    ];
 
 
-IntervalEqual[g_Interval] := True;
-IntervalEqual[g_Interval,h_Interval] := Min[g]==Min[h] && Max[g]==Max[h];
-IntervalEqual[g_Interval, h_Interval, j__Interval] := IntervalEqual[g,h] && IntervalEqual[h,j];
+IntervalEqual[g_Interval] :=
+    True;
+
+IntervalEqual[g_Interval, h_Interval] :=
+    Min[g] == Min[h] && Max[g] == Max[h];
+
+IntervalEqual[g_Interval, h_Interval, j__Interval] :=
+    IntervalEqual[g, h] && IntervalEqual[h, j];
 
 
-SetAttributes[SimplistInteriorPoint,Listable];
-SimplistInteriorPoint[Interval[]]=Undefined;
-SimplistInteriorPoint[g_Interval]:=
-	Module[{birthday=0,a,b,sp1,sp2},
-		{a,b}=MinMax[g];
-		Which[
-			b==a,   
-				Undefined,
-			a<0<b, 
-				0,
-			a==-Infinity,
-				If[b==0, -1, -2^Floor[Log[2,-b]+1]],
-			b==Infinity,
-				If[a==0, 1, 2^Floor[Log[2,a]+1]],
-			True,
-				While[
-					sp1=Floor[a,2^-birthday]+2^-birthday;
-					sp2=Ceiling[b,2^-birthday]-2^-birthday;
-					sp1!=sp2,
-					If[sp1<sp2,birthday--,birthday++]];
-				sp1
-		]
-	];
+SetAttributes[SimplistInteriorPoint, Listable];
+
+SimplistInteriorPoint[Interval[]] = Undefined;
+
+SimplistInteriorPoint[g_Interval] :=
+    Module[{birthday = 0, a, b, sp1, sp2},
+        {a, b} = MinMax[g];
+        Which[
+            b == a,
+                Undefined
+            ,
+            a < 0 < b,
+                0
+            ,
+            a == -Infinity,
+                If[b == 0,
+                    -1
+                    ,
+                    -2 ^ Floor[Log[2, -b] + 1]
+                ]
+            ,
+            b == Infinity,
+                If[a == 0,
+                    1
+                    ,
+                    2 ^ Floor[Log[2, a] + 1]
+                ]
+            ,
+            True,
+                While[
+                    sp1 = Floor[a, 2 ^ -birthday] + 2 ^ -birthday;
+                    sp2 = Ceiling[b, 2 ^ -birthday] - 2 ^ -birthday;
+                    sp1 != sp2
+                    ,
+                    If[sp1 < sp2,
+                        birthday--
+                        ,
+                        birthday++
+                    ]
+                ];
+                sp1
+        ]
+    ];
 
 
 (* A point of g itself: SimplistInteriorPoint[g] can be Undefined, or fall in a gap of g. *)
-SetAttributes[SamplePoint,Listable];
-SamplePoint[g_Interval]:=
-	Module[{sip,parts},
-		If[Min[g]==Max[g],Return[Min[g],Module]];
-		sip=SimplistInteriorPoint[g];
-		If[IntervalMemberQ[g,sip],Return[sip,Module]];
-		parts=Map[Interval,List@@g];
-		SamplePoint[First[parts[[Ordering[N[IntervalWidth[parts]],-1]]]]]];
+
+SetAttributes[SamplePoint, Listable];
+
+SamplePoint[g_Interval] :=
+    Module[{sip, parts},
+        If[Min[g] == Max[g],
+            Return[Min[g], Module]
+        ];
+        sip = SimplistInteriorPoint[g];
+        If[IntervalMemberQ[g, sip],
+            Return[sip, Module]
+        ];
+        parts = Map[Interval, List @@ g];
+        SamplePoint[First[parts[[Ordering[N[IntervalWidth[parts]], -1]]]]]
+    ];
 
 
 (* An enclosure that is not a real interval (Indeterminate, for example) gives no information.
    Interval[] is information: the function is not defined at any point of the box. *)
-RealEnclosure[v_Interval]:=If[FreeQ[v,Indeterminate|ComplexInfinity|Undefined],v,RealInterval];
-RealEnclosure[v_]:=If[TrueQ[Element[v,Reals]],Interval[{v,v}],RealInterval];
+
+RealEnclosure[v_Interval] :=
+    If[FreeQ[v, Indeterminate | ComplexInfinity | Undefined],
+        v
+        ,
+        RealInterval
+    ];
+
+RealEnclosure[v_] :=
+    If[TrueQ[Element[v, Reals]],
+        Interval[{v, v}]
+        ,
+        RealInterval
+    ];
 
 
 (* Is v, the value of a function at a point, a real number? If not, the point is outside the domain. *)
-RealValueQ[v_]:=With[{n=Quiet[N[v]]},NumberQ[n]&&Head[n]=!=Complex];
+
+RealValueQ[v_] :=
+    With[{n = Quiet[N[v]]},
+        NumberQ[n] && Head[n] =!= Complex
+    ];
 
 (* A value of f, as a lower bound for its maximum. *)
-LowerBoundValue[v_]:=If[RealValueQ[v],v,-Infinity];
+
+LowerBoundValue[v_] :=
+    If[RealValueQ[v],
+        v
+        ,
+        -Infinity
+    ];
 
 
-SplitInterval[g_Interval]:=
-	Module[{sip},
-		If[Min[g]==Max[g],Return[{g},Module]];
-		sip=SimplistInteriorPoint[g];
-		If[Length[g]==1,
-			{Interval[{Min[g],sip}],Interval[{sip,Max[g]}]},
-			(* keep the gaps of a multi-part interval *)
-			{IntervalIntersection[g,Interval[{Min[g],sip}]],IntervalIntersection[g,Interval[{sip,Max[g]}]]}]];
+SplitInterval[g_Interval] :=
+    Module[{sip},
+        If[Min[g] == Max[g],
+            Return[{g}, Module]
+        ];
+        sip = SimplistInteriorPoint[g];
+        If[Length[g] == 1,
+            {Interval[{Min[g], sip}], Interval[{sip, Max[g]}]}
+            ,
+            (* keep the gaps of a multi-part interval *)
+            {IntervalIntersection[g, Interval[{Min[g], sip}]], IntervalIntersection[g, Interval[{sip,
+                 Max[g]}]]}
+        ]
+    ];
 
-SplitInterval[box_List] := SplitInterval[box, Method -> "Every Dimension"];
-SplitInterval[box_List, Method -> "Every Dimension"]:= Tuples[Map[SplitInterval,box]];
+SplitInterval[box_List] :=
+    SplitInterval[box, Method -> "Every Dimension"];
+
+SplitInterval[box_List, Method -> "Every Dimension"] :=
+    Tuples[Map[SplitInterval, box]];
 
 (* sides with no interior are never split *)
-SplitSide[box_List,where_Integer]:=Map[ReplacePart[box,where->#]&,SplitInterval[box[[where]]]];
-SplittableSides[box_List]:=Select[Range[Length[box]],Min[box[[#]]]<Max[box[[#]]]&];
 
-SplitInterval[box_List, Method->"Fattest Dimension"]:=
-	Module[{lengths=IntervalWidth[box]},
-		SplitSide[box,RandomChoice[Flatten[Position[lengths,Max[lengths],{1}]]]]];
+SplitSide[box_List, where_Integer] :=
+    Map[ReplacePart[box, where -> #]&, SplitInterval[box[[where]]]];
 
-SplitInterval[box_List, Method->"Random Dimension"]:=
-	With[{sides=SplittableSides[box]},
-		If[sides==={},{box},SplitSide[box,RandomChoice[sides]]]];
+SplittableSides[box_List] :=
+    Select[Range[Length[box]], Min[box[[#]]] < Max[box[[#]]]&];
 
-SplitInterval[box_List, Method->"Each Dimension"]:=
-	With[{sides=SplittableSides[box]},
-		If[sides==={},{box},Flatten[Map[SplitSide[box,#]&,sides],1]]];
+SplitInterval[box_List, Method -> "Fattest Dimension"] :=
+    Module[{lengths = IntervalWidth[box]},
+        SplitSide[box, RandomChoice[Flatten[Position[lengths, Max[lengths], {1}]]]]
+    ];
+
+SplitInterval[box_List, Method -> "Random Dimension"] :=
+    With[{sides = SplittableSides[box]},
+        If[sides === {},
+            {box}
+            ,
+            SplitSide[box, RandomChoice[sides]]
+        ]
+    ];
+
+SplitInterval[box_List, Method -> "Each Dimension"] :=
+    With[{sides = SplittableSides[box]},
+        If[sides === {},
+            {box}
+            ,
+            Flatten[Map[SplitSide[box, #]&, sides], 1]
+        ]
+    ];
 
 (* For searches that stop at width tol. "Each Dimension" and "Random Dimension" could otherwise
    go on splitting sides that are already short enough, and never finish. *)
-SplitForSearch[box_List,"Each Dimension",tol_]:=
-	Flatten[Map[SplitSide[box,#]&,Select[SplittableSides[box],IntervalWidth[box[[#]]]>=tol&]],1];
-SplitForSearch[box_List,"Random Dimension",tol_]:=
-	With[{sides=Select[SplittableSides[box],IntervalWidth[box[[#]]]>=tol&]},
-		If[sides==={},{box},SplitSide[box,RandomChoice[sides]]]];
-SplitForSearch[box_List,method_,tol_]:=SplitInterval[box,Method->method];
+
+SplitForSearch[box_List, "Each Dimension", tol_] :=
+    Flatten[Map[SplitSide[box, #]&, Select[SplittableSides[box], IntervalWidth[box[[#]]] >= tol&]], 1
+        ];
+
+SplitForSearch[box_List, "Random Dimension", tol_] :=
+    With[{sides = Select[SplittableSides[box], IntervalWidth[box[[#]]] >= tol&]},
+        If[sides === {},
+            {box}
+            ,
+            SplitSide[box, RandomChoice[sides]]
+        ]
+    ];
+
+SplitForSearch[box_List, method_, tol_] :=
+    SplitInterval[box, Method -> method];
 
 
 (* ::Section::Closed:: *)
 (*Helper Functions*)
 
 
-RationalFunctionQ[expr_,vars_]:=Which[
-Max[Map[Count[expr,#,All]&,vars]]==0,
-	True,
-Head[expr]===Plus||Head[expr]===Times,
-	And[RationalFunctionQ[First[expr],vars],RationalFunctionQ[Rest[expr],vars]],
-Head[expr]===Symbol,
-	True,
-Head[expr]===Power,
-	IntegerQ[Last[expr]]&&RationalFunctionQ[First[expr],vars],
-True,
-	False];
+RationalFunctionQ[expr_, vars_] :=
+    Which[
+        Max[Map[Count[expr, #, All]&, vars]] == 0,
+            True
+        ,
+        Head[expr] === Plus || Head[expr] === Times,
+            And[RationalFunctionQ[First[expr], vars], RationalFunctionQ[Rest[expr], vars]]
+        ,
+        Head[expr] === Symbol,
+            True
+        ,
+        Head[expr] === Power,
+            IntegerQ[Last[expr]] && RationalFunctionQ[First[expr], vars]
+        ,
+        True,
+            False
+    ];
 
 
-RationalizeInterval[g_Interval,prec_:2^-50]:=Module[{RoundDown,RoundUp},
-RoundDown[num:(Infinity|-Infinity)]:=num;
-RoundDown[num_]:=Module[{a,q,p,alpha,r,beta},
-{p[-1],q[-1]}={1,0};
-{p[0],q[0]}={Floor[num],1};
-a[0]=p[0];
-alpha[0]=num-a[0];
-r=0;
-While[alpha[r]>0&&(OddQ[r]||num-p[r]/q[r]>=prec),
-beta=1/alpha[r];
-a[r+1]=Floor[beta];
-alpha[r+1]=beta-a[r+1];
-{p[r+1],q[r+1]}=a[r+1]{p[r],q[r]}+{p[r-1],q[r-1]};
-r++];
-Return[p[r]/q[r]]];
-RoundUp[num:(Infinity|-Infinity)]:=num;
-RoundUp[num_]:=Module[{a,q,p,alpha,r,beta},
-{p[-1],q[-1]}={1,0};
-{p[0],q[0]}={Floor[num],1};
-a[0]=p[0];
-alpha[0]=num-a[0];
-r=0;
-While[alpha[r]>0&&(EvenQ[r]||p[r]/q[r]-num>=prec),
-beta=1/alpha[r];
-a[r+1]=Floor[beta];
-alpha[r+1]=beta-a[r+1];
-{p[r+1],q[r+1]}=a[r+1]{p[r],q[r]}+{p[r-1],q[r-1]};
-r++];
-Return[p[r]/q[r]]];
-Map[{RoundDown[Min[#]],RoundUp[Max[#]]}&,g]]
+RationalizeInterval[g_Interval, prec_ : 2^-50] :=
+    Module[{RoundDown, RoundUp},
+        RoundDown[num : (Infinity | -Infinity)] := num;
+        RoundDown[num_] :=
+            Module[{a, q, p, alpha, r, beta},
+                {p[-1], q[-1]} = {1, 0};
+                {p[0], q[0]} = {Floor[num], 1};
+                a[0] = p[0];
+                alpha[0] = num - a[0];
+                r = 0;
+                While[
+                    alpha[r] > 0 && (OddQ[r] || num - p[r] / q[r] >= prec)
+                    ,
+                    beta = 1 / alpha[r];
+                    a[r + 1] = Floor[beta];
+                    alpha[r + 1] = beta - a[r + 1];
+                    {p[r + 1], q[r + 1]} = a[r + 1] {p[r], q[r]} + {p[r - 1], q[r - 1]};
+                    r++
+                ];
+                Return[p[r] / q[r]]
+            ];
+        RoundUp[num : (Infinity | -Infinity)] := num;
+        RoundUp[num_] :=
+            Module[{a, q, p, alpha, r, beta},
+                {p[-1], q[-1]} = {1, 0};
+                {p[0], q[0]} = {Floor[num], 1};
+                a[0] = p[0];
+                alpha[0] = num - a[0];
+                r = 0;
+                While[
+                    alpha[r] > 0 && (EvenQ[r] || p[r] / q[r] - num >= prec)
+                    ,
+                    beta = 1 / alpha[r];
+                    a[r + 1] = Floor[beta];
+                    alpha[r + 1] = beta - a[r + 1];
+                    {p[r + 1], q[r + 1]} = a[r + 1] {p[r], q[r]} + {p[r - 1], q[r - 1]};
+                    r++
+                ];
+                Return[p[r] / q[r]]
+            ];
+        Map[{RoundDown[Min[#]], RoundUp[Max[#]]}&, g]
+    ]
 
 
 (* ::Section::Closed:: *)
@@ -436,344 +691,417 @@ Map[{RoundDown[Min[#]],RoundUp[Max[#]]}&,g]]
 
 
 (*picturing a 1-dimensional interval object*)
-IntervalGraphics[g_Interval]:=
-	If[
-		IntervalWidth[g]==0,
-		Graphics[Point[{0,Min[g]}]],
-		Graphics[Union[Map[{Line[{{Min[#],0},{Max[#],0}}],Point[{Min[#],0}],Point[{Max[#],0}]}&,
-		List@@g]]]
-	];
 
+IntervalGraphics[g_Interval] :=
+    If[IntervalWidth[g] == 0,
+        Graphics[Point[{0, Min[g]}]]
+        ,
+        Graphics[Union[Map[{Line[{{Min[#], 0}, {Max[#], 0}}], Point[{Min[#], 0}], Point[{Max[#], 0}]}&,
+             List @@ g]]]
+    ];
 
 
 (*picturing a list of 2-dimensional interval objects*)
-IntervalGraphics[L_List, domain_, opts___]:=
-Module[{intTOrect,rectangles,domainarea,smallrectangles,largerectangles},
-intTOrect[{A_Interval,B_Interval}]:=
-	Module[{cutA,cutB},
-		cutA=IntervalIntersection[A,domain[[1]]];
-		cutB=IntervalIntersection[B,domain[[2]]];
-		Flatten[Table[Rectangle[{Min[cutA[[i]]],Min[cutB[[j]]]},{Max[cutA[[i]]],Max[cutB[[j]]]}],
-{i,Length[cutA]},{j,Length[cutB]}]]];
 
-rectangles=Flatten[Map[intTOrect,L]];
-
-domainarea=IntervalWidth[domain[[1]]]*IntervalWidth[domain[[2]]];
-
-smallrectangles=Select[rectangles,Times@@(#[[2]]-#[[1]])<domainarea/2^16&];
-largerectangles=Complement[rectangles,smallrectangles];
-smallrectangles=smallrectangles/.Rectangle[{a_,b_},{c_,d_}]:>Point[({a,b}+{c,d})/2];
-
-(* separate lists, so that opts affect only the points *)
-Graphics[{Join[{Gray,opts},smallrectangles],
-	Join[{LightGray,EdgeForm[Directive[Thin,Dashed,Blue]]},largerectangles]}]];
+IntervalGraphics[L_List, domain_, opts___] :=
+    Module[{intTOrect, rectangles, domainarea, smallrectangles, largerectangles},
+        intTOrect[{A_Interval, B_Interval}] :=
+            Module[{cutA, cutB},
+                cutA = IntervalIntersection[A, domain[[1]]];
+                cutB = IntervalIntersection[B, domain[[2]]];
+                Flatten[Table[Rectangle[{Min[cutA[[i]]], Min[cutB[[j]]]}, {Max[cutA[[i]]], Max[cutB[[
+                    j]]]}], {i, Length[cutA]}, {j, Length[cutB]}]]
+            ];
+        rectangles = Flatten[Map[intTOrect, L]];
+        domainarea = IntervalWidth[domain[[1]]] * IntervalWidth[domain[[2]]];
+        smallrectangles = Select[rectangles, Times @@ (#[[2]] - #[[1]]) < domainarea / 2^16&];
+        largerectangles = Complement[rectangles, smallrectangles];
+        smallrectangles = smallrectangles /. Rectangle[{a_, b_}, {c_, d_}] :> Point[({a, b} + {c, d})
+             / 2];
+        (* separate lists, so that opts affect only the points *)
+        Graphics[{Join[{Gray, opts}, smallrectangles], Join[{LightGray, EdgeForm[Directive[Thin, Dashed,
+             Blue]]}, largerectangles]}]
+    ];
 
 
 RigorousPlot[gapF_, domain_Interval, range_Interval, opts___] :=
-	Module[{rectangles, dw, dh, working, quality, out},
-		dw = IntervalWidth[domain]/256;
-		dh = IntervalWidth[range]/256;
-
-		working = CreateDataStructure["Stack"];
-		working["Push", domain];
-		quality = CreateDataStructure["Stack"];
-
-		While[Not[working["EmptyQ"]],
-			Do[
-				out = IntervalIntersection[RealEnclosure[gapF[in]], range];
-				Which[
-					out === Interval[], Null, (* outside the range *)
-					IntervalWidth[in] <= dw || IntervalWidth[out] <= dh, quality["Push", {in, out}],
-					True, working["Push", in]],
-				{in, SplitInterval[working["Pop"]]}]];
-
-		(* one rectangle for each part of each enclosure *)
-		rectangles = Flatten[Map[
-			Table[Rectangle[{x[[1]],y[[1]]},N[{x[[2]],y[[2]]}]],{x,List@@First[#]},{y,List@@Last[#]}]&,
-			quality["Elements"]]];
-
-		Show[Graphics[Join[{Black}, rectangles]], opts]]
+    Module[{rectangles, dw, dh, working, quality, out},
+        dw = IntervalWidth[domain] / 256;
+        dh = IntervalWidth[range] / 256;
+        working = CreateDataStructure["Stack"];
+        working["Push", domain];
+        quality = CreateDataStructure["Stack"];
+        While[
+            Not[working["EmptyQ"]]
+            ,
+            Do[
+                out = IntervalIntersection[RealEnclosure[gapF[in]], range];
+                Which[
+                    out === Interval[],
+                        Null
+                    , (* outside the range *)IntervalWidth[in] <= dw || IntervalWidth[out] <= dh,
+                        quality["Push", {in, out}]
+                    ,
+                    True,
+                        working["Push", in]
+                ]
+                ,
+                {in, SplitInterval[working["Pop"]]}
+            ]
+        ];
+        (* one rectangle for each part of each enclosure *)
+        rectangles = Flatten[Map[Table[Rectangle[{x[[1]], y[[1]]}, N[{x[[2]], y[[2]]}]], {x, List @@
+            First[#]}, {y, List @@ Last[#]}]&, quality["Elements"]]];
+        Show[Graphics[Join[{Black}, rectangles]], opts]
+    ]
 
 
 (* ::Section::Closed:: *)
 (*Odds and Ends for enclosures*)
 
 
-NRange[expr_,vars_,domains_]:=Module[{logicaldomain},
-	logicaldomain = Table[Min[domains[[i]]]<=vars[[i]]<=Max[domains[[i]]],{i,Length[vars]}];
-	{First[NMinimize[{expr,logicaldomain},vars]],
-	First[NMaximize[{expr,logicaldomain},vars]]}];
+NRange[expr_, vars_, domains_] :=
+    Module[{logicaldomain},
+        logicaldomain = Table[Min[domains[[i]]] <= vars[[i]] <= Max[domains[[i]]], {i, Length[vars]}]
+            ;
+        {First[NMinimize[{expr, logicaldomain}, vars]], First[NMaximize[{expr, logicaldomain}, vars]]
+            }
+    ];
 
 
 (* the value at a point, or Interval[] if it is not defined there *)
-PointEnclosure[expr_,var_,a_]:=With[{v=Quiet[expr/.var->a]},
-	If[FreeQ[v,DirectedInfinity|Indeterminate|Undefined]&&Element[v,Reals]=!=False,v,Interval[]]];
 
-MonotonePart[expr_,var_,{a_,b_}]:=
-	Interval[{Limit[expr,var->a,Direction->"FromAbove"],Limit[expr,var->b,Direction->"FromBelow"]}];
+PointEnclosure[expr_, var_, a_] :=
+    With[{v = Quiet[expr /. var -> a]},
+        If[FreeQ[v, DirectedInfinity | Indeterminate | Undefined] && Element[v, Reals] =!= False,
+            v
+            ,
+            Interval[]
+        ]
+    ];
+
+MonotonePart[expr_, var_, {a_, b_}] :=
+    Interval[{Limit[expr, var -> a, Direction -> "FromAbove"], Limit[expr, var -> b, Direction -> "FromBelow"
+        ]}];
 
 (* If int is a single point, the result is the value there. *)
-MonotoneEnclosure[expr_,var_,int_Interval]:=PiecewiseMonotoneEnclosure[expr,var,{},int];
+
+MonotoneEnclosure[expr_, var_, int_Interval] :=
+    PiecewiseMonotoneEnclosure[expr, var, {}, int];
 
 
-PiecewiseMonotoneEnclosure[expr_,var_,criticalvalues_List,int_Interval]:=
-	Module[{AsInterval,OnPart},
-		AsInterval[v_Interval]:=v;
-		AsInterval[v_]:=Interval[{v,v}];
-		OnPart[{a_,b_}]:=
-			Module[{crits,ends},
-				If[a==b,Return[AsInterval[PointEnclosure[expr,var,a]],Module]];
-				crits=Select[criticalvalues,a<=#<=b&];
-				ends=Sort[DeleteDuplicates[Join[{a,b},crits],Equal],Less];
-				(* one-sided limits on each piece, and the values at the exceptions themselves *)
-				IntervalUnion@@Join[
-					Map[MonotonePart[expr,var,#]&,Partition[ends,2,1]],
-					Map[AsInterval[PointEnclosure[expr,var,#]]&,crits]]];
-		If[Length[int]==1&&Min[int]==Max[int],
-			PointEnclosure[expr,var,Min[int]],
-			IntervalUnion@@Map[OnPart,List@@int]]];
+PiecewiseMonotoneEnclosure[expr_, var_, criticalvalues_List, int_Interval] :=
+    Module[{AsInterval, OnPart},
+        AsInterval[v_Interval] := v;
+        AsInterval[v_] := Interval[{v, v}];
+        OnPart[{a_, b_}] :=
+            Module[{crits, ends},
+                If[a == b,
+                    Return[AsInterval[PointEnclosure[expr, var, a]], Module]
+                ];
+                crits = Select[criticalvalues, a <= # <= b&];
+                ends = Sort[DeleteDuplicates[Join[{a, b}, crits], Equal], Less];
+                (* one-sided limits on each piece, and the values at the exceptions themselves *)
+                IntervalUnion @@ Join[Map[MonotonePart[expr, var, #]&, Partition[ends, 2, 1]], Map[AsInterval[
+                    PointEnclosure[expr, var, #]]&, crits]]
+            ];
+        If[Length[int] == 1 && Min[int] == Max[int],
+            PointEnclosure[expr, var, Min[int]]
+            ,
+            IntervalUnion @@ Map[OnPart, List @@ int]
+        ]
+    ];
 
 
 (* ::Section::Closed:: *)
 (*Solving Equations*)
 
 
-Options[SimpleSolve]={SplittingMethod->"Fattest Dimension"};
-SimpleSolve[f_,gapF_,box_List,domainepsilon_,OptionsPattern[]] :=
-	Module[{x,working,finished,new,seen=<||>,method=OptionValue[SplittingMethod]},
-		working=CreateDataStructure["Stack"];
-		finished=CreateDataStructure["Queue"];
-		working["Push",box];
-		While[Not[working["EmptyQ"]],
-			x=working["Pop"];
-			If[IntervalMemberQ[RealEnclosure[gapF@@x],0],
-				If[Max[IntervalWidth[x]] <= domainepsilon,
-					finished["Push",x],
-					new=SplitForSearch[x,method,domainepsilon];
-					If[method==="Each Dimension", (* the same box is reached by several routes *)
-						new=Select[new,Not[KeyExistsQ[seen,#]]&];
-						Scan[(seen[#]=True)&,new]];
-					Scan[working["Push",#]&,new]]]];
-		Normal[finished]];
+Options[SimpleSolve] = {SplittingMethod -> "Fattest Dimension"};
+
+SimpleSolve[f_, gapF_, box_List, domainepsilon_, OptionsPattern[]] :=
+    Module[{x, working, finished, new, seen = <||>, method = OptionValue[SplittingMethod]},
+        working = CreateDataStructure["Stack"];
+        finished = CreateDataStructure["Queue"];
+        working["Push", box];
+        While[
+            Not[working["EmptyQ"]]
+            ,
+            x = working["Pop"];
+            If[IntervalMemberQ[RealEnclosure[gapF @@ x], 0],
+                If[Max[IntervalWidth[x]] <= domainepsilon,
+                    finished["Push", x]
+                    ,
+                    new = SplitForSearch[x, method, domainepsilon];
+                    If[method === "Each Dimension", (* skip repeated boxes *)
+                        new = Select[new, Not[KeyExistsQ[seen, #]]&];
+                        Scan[(seen[#] = True)&, new]
+                    ];
+                    Scan[working["Push", #]&, new]
+                ]
+            ]
+        ];
+        Normal[finished]
+    ];
 
 
 (* This is one-dimensional Newton's Method *)
-Options[NewtonsMethod]={PrecisionGoal->8,AccuracyGoal->8,MaxRecursion->10};
-NewtonsMethod[f_,df_,domain_Interval,OptionsPattern[]]:=
-	Module[{epsilonbase,NewtonStep,Halves,WorkOnInterval},
-		epsilonbase=10^-{OptionValue[AccuracyGoal],OptionValue[PrecisionGoal]};
 
-		Halves[dom_]:=Join@@Map[Apply[List],SplitInterval[dom]];
+Options[NewtonsMethod] = {PrecisionGoal -> 8, AccuracyGoal -> 8, MaxRecursion -> 10};
 
-		(* a list of pairs {a,b} that together contain all of the zeros in dom *)
-		NewtonStep[dom_,epsilon_]:=
-			Module[{m,fm,slope,new},
-				m=If[IntervalWidth[dom]===Infinity,SamplePoint[dom],IntervalMidpoint[dom]];
-				fm=f[m];
-				(* a point where f is not defined, or a slope enclosure that is empty, says nothing *)
-				If[Not[RealValueQ[fm]],Return[Halves[dom],Module]];
-				slope=RealEnclosure[df[dom]]/.Interval[]->RealInterval;
-				(* 0/slope says nothing if slope contains 0 *)
-				If[IntervalMemberQ[slope,0]&&PossibleZeroQ[fm],Return[Halves[dom],Module]];
-				If[Min[slope]==0==Max[slope],Return[{},Module]]; (* a nonzero constant *)
-				new=IntervalIntersection[dom,RealEnclosure[m-fm/slope]];
-				new=RationalizeInterval[new,epsilon/4];
-				(* subdivide if the step made little progress *)
-				If[Length[new]==1&&IntervalWidth[new]>=3/4 IntervalWidth[dom],Halves[new],List@@new]];
+NewtonsMethod[f_, df_, domain_Interval, OptionsPattern[]] :=
+    Module[{epsilonbase, NewtonStep, Halves, WorkOnInterval},
+        epsilonbase = 10 ^ -{OptionValue[AccuracyGoal], OptionValue[PrecisionGoal]};
+        Halves[dom_] := Join @@ Map[Apply[List], SplitInterval[dom]];
+        (* a list of pairs {a,b} that together contain all of the zeros in dom *)
+        NewtonStep[dom_, epsilon_] :=
+            Module[{m, fm, slope, new},
+                m =
+                    If[IntervalWidth[dom] === Infinity,
+                        SamplePoint[dom]
+                        ,
+                        IntervalMidpoint[dom]
+                    ];
+                fm = f[m];
+                (* a point where f is not defined, or a slope enclosure that is empty, says nothing *)
 
-		WorkOnInterval[dom_,0]:=dom;
-		WorkOnInterval[dom_,n_]:=(*dom should be Interval[{a,b}]*)
-			Module[{epsilon=epsilonbase . {1,Mignitude[dom]}},
-				If[
-					IntervalWidth[dom]<epsilon,
-					dom,
-					IntervalUnion@@Map[WorkOnInterval[Interval[#],n-1]&,NewtonStep[dom,epsilon]]]];
+                If[Not[RealValueQ[fm]],
+                    Return[Halves[dom], Module]
+                ];
+                slope = RealEnclosure[df[dom]] /. Interval[] -> RealInterval;
+                (* 0/slope says nothing if slope contains 0 *)
+                If[IntervalMemberQ[slope, 0] && PossibleZeroQ[fm],
+                    Return[Halves[dom], Module]
+                ];
+                If[Min[slope] == 0 == Max[slope],
+                    Return[{}, Module]
+                ];(* a nonzero constant *)
+                new = IntervalIntersection[dom, RealEnclosure[m - fm / slope]];
+                new = RationalizeInterval[new, epsilon / 4];
+                (* subdivide if the step made little progress *)
+                If[Length[new] == 1 && IntervalWidth[new] >= 3/4 IntervalWidth[dom],
+                    Halves[new]
+                    ,
+                    List @@ new
+                ]
+            ];
+        WorkOnInterval[dom_, 0] := dom;
+        WorkOnInterval[dom_, n_] := (*dom should be Interval[{a,b}]*)
+            Module[{epsilon = epsilonbase . {1, Mignitude[dom]}},
+                If[IntervalWidth[dom] < epsilon,
+                    dom
+                    ,
+                    IntervalUnion @@ Map[WorkOnInterval[Interval[#], n - 1]&, NewtonStep[dom, epsilon
+                        ]]
+                ]
+            ];
+        IntervalUnion @@ Map[WorkOnInterval[Interval[#], OptionValue[MaxRecursion]]&, List @@ domain]
 
-	IntervalUnion@@Map[WorkOnInterval[Interval[#],OptionValue[MaxRecursion]]&,List@@domain]]
+    ]
 
 
 (* ::Section::Closed:: *)
 (*Proving Inequalities*)
 
 
-Options[ProveNonNegative]={Certificate->True,MaxDepth->10,SplittingMethod -> "Every Dimension"};
-ProveNonNegative[F_,gapF_,box_List,OptionsPattern[]]:=
-	Module[
-	{GoDeeper,
-	 stillworking=True,
-	 works={},unsettled={},fails={},seen=<||>,
-	 v=Length[box]},
+Options[ProveNonNegative] = {Certificate -> True, MaxDepth -> 10, SplittingMethod -> "Every Dimension"
+    };
 
-	(* "Each Dimension" reaches the same box by several routes *)
-	GoDeeper[depth_,sdm_]/;OptionValue[SplittingMethod]==="Each Dimension"&&KeyExistsQ[seen,sdm]:=Null;
-	GoDeeper[depth_,sdm_]:=
-		Module[
-		{tb=RealEnclosure[gapF@@sdm],middles,value},
-		If[OptionValue[SplittingMethod]==="Each Dimension",seen[sdm]=True];
-		If[TrueQ[Min[tb]>=0],
-			works=If[OptionValue[Certificate],{works,sdm},sdm],
-
-			middles=SamplePoint[sdm];
-			value=F@@middles;
-			If[RealValueQ[value]&&Negative[value],
-				fails={middles,N[value,50]};
-				stillworking=False];
-
-			If[stillworking,
-				If[depth==0,
-					unsettled=If[OptionValue[Certificate],{unsettled,sdm},sdm],
-					Map[GoDeeper[depth-1,#1]&,SplitInterval[sdm,Method->OptionValue[SplittingMethod]]]
-				],
-				unsettled=If[OptionValue[Certificate],{unsettled,sdm},sdm]]]];
-
-	GoDeeper[OptionValue[MaxDepth],box];
-
-	{fails,
-	Partition[Flatten[unsettled],Length[box]],
-	Partition[Flatten[works],Length[box]]}]
+ProveNonNegative[F_, gapF_, box_List, OptionsPattern[]] :=
+    Module[
+        {GoDeeper, stillworking = True, works = {}, unsettled = {}, fails = {}, seen = <||>, v = Length[
+            box]}
+        ,
+        (* "Each Dimension" reaches the same box by several routes *)
+        GoDeeper[depth_, sdm_] /; OptionValue[SplittingMethod] === "Each Dimension" && KeyExistsQ[seen,
+             sdm] := Null;
+        GoDeeper[depth_, sdm_] :=
+            Module[{tb = RealEnclosure[gapF @@ sdm], middles, value},
+                If[OptionValue[SplittingMethod] === "Each Dimension",
+                    seen[sdm] = True
+                ];
+                If[TrueQ[Min[tb] >= 0],
+                    works =
+                        If[OptionValue[Certificate],
+                            {works, sdm}
+                            ,
+                            sdm
+                        ]
+                    ,
+                    middles = SamplePoint[sdm];
+                    value = F @@ middles;
+                    If[RealValueQ[value] && Negative[value],
+                        fails = {middles, N[value, 50]};
+                        stillworking = False
+                    ];
+                    If[stillworking,
+                        If[depth == 0,
+                            unsettled =
+                                If[OptionValue[Certificate],
+                                    {unsettled, sdm}
+                                    ,
+                                    sdm
+                                ]
+                            ,
+                            Map[GoDeeper[depth - 1, #1]&, SplitInterval[sdm, Method -> OptionValue[SplittingMethod
+                                ]]]
+                        ]
+                        ,
+                        unsettled =
+                            If[OptionValue[Certificate],
+                                {unsettled, sdm}
+                                ,
+                                sdm
+                            ]
+                    ]
+                ]
+            ];
+        GoDeeper[OptionValue[MaxDepth], box];
+        {fails, Partition[Flatten[unsettled], Length[box]], Partition[Flatten[works], Length[box]]}
+    ]
 
 
 (* ::Section::Closed:: *)
 (*Integration*)
 
 
-Options[IntervalIntegrate]={ErrorBound->10^-4,DomainBound->10^-5};
+Options[IntervalIntegrate] = {ErrorBound -> 10^-4, DomainBound -> 10^-5};
 
 (* integrate over the parts of a multi-part interval, sharing out the error bound *)
-IntervalIntegrate[gapF_,domain_Interval,opts:OptionsPattern[]]:=
-	With[{parts=Map[Interval,List@@domain],eb=OptionValue[ErrorBound]},
-		Total[Map[
-			IntervalIntegrate[gapF,#,
-				ErrorBound->eb*IntervalWidth[#]/Total[IntervalWidth[parts]],opts]&,
-			Select[parts,IntervalWidth[#]>0&]]]
-	]/;Length[domain]>1&&Max[IntervalWidth[Map[Interval,List@@domain]]]>0;
 
-IntervalIntegrate[gapF_,domain_Interval,OptionsPattern[]]:=
-	Module[
-		{internalIntegrate,
-		domrat=OptionValue[DomainBound]*IntervalWidth[domain]},
-	
-	If[IntervalWidth[domain]==0,Return[Interval[0]]];
+IntervalIntegrate[gapF_, domain_Interval, opts : OptionsPattern[]] :=
+    With[{parts = Map[Interval, List @@ domain], eb = OptionValue[ErrorBound]},
+            Total[Map[IntervalIntegrate[gapF, #, ErrorBound -> eb * IntervalWidth[#] / Total[IntervalWidth[
+                parts]], opts]&, Select[parts, IntervalWidth[#] > 0&]]]
+        ] /; Length[domain] > 1 && Max[IntervalWidth[Map[Interval, List @@ domain]]] > 0;
 
-	internalIntegrate[dom_,eb_]:=
-		Module[
-			{length,ints,diameters,values,current,one,two},
-		
-		ints=SplitInterval[dom];
-		diameters=Map[IntervalWidth,ints];
-		values=Map[RealEnclosure[gapF[#]]&,ints];
-		(* f must be defined almost everywhere, so an empty enclosure means there is no integral to enclose *)
-		If[MemberQ[values,Interval[]],Return[RealInterval,Module]];
-		values=values*diameters;
-		current=Plus@@values;
-		length=IntervalWidth[dom];
-		
-		If[Or[length < domrat,IntervalWidth[current]<eb],Return[current]];
-
-		one = N[internalIntegrate[ints[[1]],eb*diameters[[1]]/length],30];
-		two = N[internalIntegrate[ints[[2]],eb*diameters[[2]]/length],30];
-		Return[one + two]];
-
-	internalIntegrate[domain,OptionValue[ErrorBound]]
-	];
+IntervalIntegrate[gapF_, domain_Interval, OptionsPattern[]] :=
+    Module[{internalIntegrate, domrat = OptionValue[DomainBound] * IntervalWidth[domain]},
+        If[IntervalWidth[domain] == 0,
+            Return[Interval[0]]
+        ];
+        internalIntegrate[dom_, eb_] :=
+            Module[{length, ints, diameters, values, current, one, two},
+                ints = SplitInterval[dom];
+                diameters = Map[IntervalWidth, ints];
+                values = Map[RealEnclosure[gapF[#]]&, ints];
+                (* an empty enclosure means that f is not defined almost everywhere *)
+                If[MemberQ[values, Interval[]],
+                    Return[RealInterval, Module]
+                ];
+                values = values * diameters;
+                current = Plus @@ values;
+                length = IntervalWidth[dom];
+                If[Or[length < domrat, IntervalWidth[current] < eb],
+                    Return[current]
+                ];
+                one = N[internalIntegrate[ints[[1]], eb * diameters[[1]] / length], 30];
+                two = N[internalIntegrate[ints[[2]], eb * diameters[[2]] / length], 30];
+                Return[one + two]
+            ];
+        internalIntegrate[domain, OptionValue[ErrorBound]]
+    ];
 
 
 (* ::Section::Closed:: *)
 (*Global Optimization*)
 
 
-Options[RigorousMinimize]=
-	{
-	DetailedOutput -> True,
-	SplittingMethod -> "Fattest Dimension",
-	DomainTolerance -> 2^-20,
-	RangeTolerance -> 2^-20
-	};
+Options[RigorousMinimize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
+     -> 2^-20, RangeTolerance -> 2^-20};
 
 RigorousMinimize[F_, gapF_, box_List, opts___] :=
-	Module[{newF,newgapF,vals,domains},
-	newF[x___]:= -F[x];
-	newgapF[x___]:=-gapF[x];
-	
-	{vals,domains}=RigorousMaximize[newF,newgapF,box,opts];
-	
-	{-vals,domains}];
-			
-Options[RigorousMaximize]=
-	{
-	DetailedOutput -> True,
-	SplittingMethod -> "Fattest Dimension",
-	DomainTolerance -> 2^-20,
-	RangeTolerance -> 2^-20
-	};
+    Module[{newF, newgapF, vals, domains},
+        newF[x___] := -F[x];
+        newgapF[x___] := -gapF[x];
+        {vals, domains} = RigorousMaximize[newF, newgapF, box, opts];
+        {-vals, domains}
+    ];
+
+Options[RigorousMaximize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
+     -> 2^-20, RangeTolerance -> 2^-20};
 
 RigorousMaximize[F_, gapF_, box_List, OptionsPattern[]] :=
-	IntervalMaximize[F, gapF, box,
-		OptionValue[DetailedOutput],
-		OptionValue[SplittingMethod],
-		OptionValue[DomainTolerance],
-		OptionValue[RangeTolerance]];
-		
-IntervalMaximize[F_,gapF_,box_List,DetailedOutput_,SplittingMethod_,DomainTolerance_,RangeTolerance_]:=
-	Module[
-	{upperbound, (* upper bound on the maximum *)
-	lowerbound, (* lower bound on the maximum *)
-	working,potential,successful, (* queues that store the intervals yet to work on, good candidates that need processing,*)
-	rank,fmin,fmax,
-	subdomains,dom,int,seen=<||>,
-	where (* output intervals guaranteed to contain the location of the maximum *)
-	},
-	
-		(* Only values of F raise the lower bound. The minimum of an enclosure cannot, because
-		   F might not be defined anywhere in that box. *)
-		lowerbound = LowerBoundValue[F@@SamplePoint[box]];
-		working = CreateDataStructure["PriorityQueue"];(* L *)
-		int = RealEnclosure[gapF @@ box];
-		working["Push",{Max[N[int,2-Log[10,RangeTolerance]]], int, box}];
-		
-		potential = CreateDataStructure["Queue"]; (* C *)
-		
-		While[Not[working["EmptyQ"]],
-			{rank, int, dom} = working["Pop"];
-			
-			If[int =!= Interval[] && Max[int] >= lowerbound,
-				{fmin, fmax} = MinMax[int];
-				lowerbound = Max[lowerbound, LowerBoundValue[F @@ SamplePoint[dom]]];
-				If[fmax-fmin < RangeTolerance 
-					|| 
-					Max[IntervalWidth[dom]] < DomainTolerance,
-					
-					potential["Push",{fmax,dom}],
-					
-					subdomains = SplitForSearch[dom, SplittingMethod, DomainTolerance];
-					If[SplittingMethod === "Each Dimension", (* the same box is reached by several routes *)
-						subdomains = Select[subdomains, Not[KeyExistsQ[seen,#]]&];
-						Scan[(seen[#]=True)&, subdomains]];
-					subdomains = Map[{RealEnclosure[gapF @@ #], #}&, subdomains];
-					subdomains = Select[subdomains, First[#] =!= Interval[] && Max[First[#]] >= lowerbound&];
-					subdomains = Map[{N[Max[#1[[1]]]], #1[[1]], #1[[2]]}&, subdomains];
-					Scan[working["Push", #]&, subdomains ]
-				]
-			]
-		];
-				
-		(* Work done, now prepare the output *)
-		successful=CreateDataStructure["Queue"]; (* output *)
-		
-		upperbound = -\[Infinity];
-		While[Not[potential["EmptyQ"]],
-			{fmax,dom} = potential["Pop"];
-			If[fmax >= lowerbound , upperbound = Max[upperbound,fmax]; successful["Push",dom]]];
-		
-		where = If[DetailedOutput , IntervalSimplify[Normal[successful]], If[successful["EmptyQ"], {}, IntervalHull[Normal[successful]]] ];
-			
-		{If[where === {}, Interval[], Interval[{lowerbound,upperbound}]], where}
-	];
-	
+    IntervalMaximize[F, gapF, box, OptionValue[DetailedOutput], OptionValue[SplittingMethod], OptionValue[
+        DomainTolerance], OptionValue[RangeTolerance]];
+
+(* lowerbound and upperbound bound the maximum. The queues working, potential and successful hold
+   the boxes left to split, the boxes small enough to stop at, and the boxes in the output. *)
+
+IntervalMaximize[F_, gapF_, box_List, DetailedOutput_, SplittingMethod_, DomainTolerance_, RangeTolerance_
+    ] :=
+    Module[
+        {upperbound, lowerbound, working, potential, successful, rank, fmin, fmax, subdomains, dom, int,
+             seen = <||>, where}
+        ,
+        (* Only values of F raise the lower bound. The minimum of an enclosure cannot, *)
+        (* because F might not be defined anywhere in that box. *)
+        lowerbound = LowerBoundValue[F @@ SamplePoint[box]];
+        working = CreateDataStructure["PriorityQueue"];(* L *)
+        int = RealEnclosure[gapF @@ box];
+        working["Push", {Max[N[int, 2 - Log[10, RangeTolerance]]], int, box}];
+        potential = CreateDataStructure["Queue"];(* C *)
+        While[
+            Not[working["EmptyQ"]]
+            ,
+            {rank, int, dom} = working["Pop"];
+            If[int =!= Interval[] && Max[int] >= lowerbound,
+                {fmin, fmax} = MinMax[int];
+                lowerbound = Max[lowerbound, LowerBoundValue[F @@ SamplePoint[dom]]];
+                If[fmax - fmin < RangeTolerance || Max[IntervalWidth[dom]] < DomainTolerance,
+                    potential["Push", {fmax, dom}]
+                    ,
+                    subdomains = SplitForSearch[dom, SplittingMethod, DomainTolerance];
+                    If[SplittingMethod === "Each Dimension",(* skip repeated boxes *)
+                        subdomains = Select[subdomains, Not[KeyExistsQ[seen, #]]&];
+                        Scan[(seen[#] = True)&, subdomains]
+                    ];
+                    subdomains = Map[{RealEnclosure[gapF @@ #], #}&, subdomains];
+                    subdomains = Select[subdomains, First[#] =!= Interval[] && Max[First[#]] >= lowerbound&
+                        ];
+                    subdomains = Map[{N[Max[#1[[1]]]], #1[[1]], #1[[2]]}&, subdomains];
+                    Scan[working["Push", #]&, subdomains]
+                ]
+            ]
+        ];
+        (* Work done, now prepare the output *)
+        successful = CreateDataStructure["Queue"]; (* output *)
+        upperbound = -\[Infinity];
+        While[
+            Not[potential["EmptyQ"]]
+            ,
+            {fmax, dom} = potential["Pop"];
+            If[fmax >= lowerbound,
+                upperbound = Max[upperbound, fmax];
+                successful["Push", dom]
+            ]
+        ];
+        where =
+            If[DetailedOutput,
+                IntervalSimplify[Normal[successful]]
+                ,
+                If[successful["EmptyQ"],
+                    {}
+                    ,
+                    IntervalHull[Normal[successful]]
+                ]
+            ];
+        {
+            If[where === {},
+                Interval[]
+                ,
+                Interval[{lowerbound, upperbound}]
+            ]
+            ,
+            where
+        }
+    ];
+
 
 (* ::Subtitle:: *)
 (*End the package*)
 
 
 End[]
+
 EndPackage[]
