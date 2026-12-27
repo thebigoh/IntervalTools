@@ -42,9 +42,9 @@ SimplistInteriorPoint::usage = "SimplistInteriorPoint[int] gives a point strictl
 
 NRange::usage = "NRange[expr, {x1, x2, ...}, {int1, int2, ...}] gives a numerical estimate {min, max} of the range of expr for xi in inti, using NMinimize and NMaximize. The result is not rigorous.";
 
-MonotoneEnclosure::usage = "MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on int. Endpoint values are computed as one-sided limits. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval.";
+MonotoneEnclosure::usage = "MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on the interior of each part of int. One-sided limits are used at the ends, so expr need not be defined there. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.";
 
-PiecewiseMonotoneEnclosure::usage = "PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous on int and monotone between consecutive ci. The ci outside int are ignored. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval.";
+PiecewiseMonotoneEnclosure::usage = "PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone between consecutive ci. One-sided limits are used at the ends of int and at the ci, so expr can have a pole or a jump at a ci. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval, or Interval[] if expr is not defined there.";
 
 SplitInterval::usage = "SplitInterval[int] splits int at SimplistInteriorPoint[int], giving a list of two intervals. An int with no interior is not split.
 SplitInterval[{int1, int2, ...}] splits a box, giving a list of boxes whose union is the original box.
@@ -62,18 +62,18 @@ RationalizeInterval::usage = "RationalizeInterval[int] gives an interval with ra
 RationalizeInterval[int, eps] allows an excess of less than eps at each end. Each part of a multi-part interval is treated separately.";
 
 ProveNonNegative::usage = "ProveNonNegative[f, intF, {int1, int2, ...}] attempts to prove f >= 0 on a box, where intF is an interval enclosure of f. It gives {fail, undecided, proved}.
-fail is {} or {point, value}, one point where f is negative; the search stops when one is found. undecided and proved are lists of boxes. f >= 0 is proved on the whole box when fail and undecided are both {}.
+fail is {} or {point, value}, one point where f is negative; the search stops when one is found. undecided and proved are lists of boxes. When fail and undecided are both {}, f >= 0 is proved at every point of the box where f is defined. Points where f is not defined are ignored.
 Options: MaxDepth (default 10), the number of times to subdivide; SplittingMethod (default \"Every Dimension\"), as for Method in SplitInterval; Certificate (default True), where False keeps only the last undecided and the last proved box.";
 
-IntervalIntegrate::usage = "IntervalIntegrate[intF, int] gives an interval containing the integral of f over the bounded interval int, where intF is an interval enclosure of f.
+IntervalIntegrate::usage = "IntervalIntegrate[intF, int] gives an interval containing the integral of f over the bounded interval int, where intF is an interval enclosure of f. f must be defined almost everywhere on int.
 Options: ErrorBound (default 10^-4), the target width of the result; DomainBound (default 10^-5), the fraction of the width of int below which pieces are not subdivided further. The result can be wider than ErrorBound if DomainBound is reached first.";
 
 SimpleSolve::usage = "SimpleSolve[f, intF, {int1, int2, ...}, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given box, where intF is an interval enclosure of f. Only intF is used; f itself is never evaluated. A box in the list need not contain a zero. The option SplittingMethod (default \"Fattest Dimension\") is as for Method in SplitInterval.";
 
-NewtonsMethod::usage = "NewtonsMethod[f, intDf, int] gives an interval, possibly with several parts, that contains every zero of f in the interval int. Here f is a function of one variable and intDf is an interval enclosure of its derivative f', not of f. The result Interval[] proves that f has no zero in int; a nonempty result does not prove that one exists.
+NewtonsMethod::usage = "NewtonsMethod[f, intDf, int] gives an interval, possibly with several parts, that contains every zero of f in the interval int. Here f is a function of one variable and intDf is an interval enclosure of its derivative f', not of f. f must be continuous on each part of int and differentiable in its interior. The result Interval[] proves that f has no zero in int; a nonempty result does not prove that one exists.
 Options: AccuracyGoal and PrecisionGoal (default 8), which set the target width; MaxRecursion (default 10).";
 
-RigorousMinimize::usage = "RigorousMinimize[f, intF, {int1, int2, ...}] gives {val, boxes}, where val is an interval containing the global minimum of f on the given box and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f.
+RigorousMinimize::usage = "RigorousMinimize[f, intF, {int1, int2, ...}] gives {val, boxes}, where val is an interval containing the global minimum of f on the given box and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. Points where f is not defined are ignored, and the result is {Interval[], {}} if intF shows that f is not defined anywhere on the box.
 Options: RangeTolerance and DomainTolerance (default 2^-20), where a box is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default \"Fattest Dimension\"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces the list of boxes by a single box containing them all.";
 
 RigorousMaximize::usage = "RigorousMaximize[f, intF, {int1, int2, ...}] gives {val, boxes}, where val is an interval containing the global maximum of f on the given box and the union of boxes contains every point where it is attained. Here intF is an interval enclosure of f. The options are those of RigorousMinimize.";
@@ -103,12 +103,47 @@ Begin["`Private`"]
 (*These extensions assume infinite precision!*)
 
 
+(* ::Text:: *)
+(*For a function f with real domain A, f[I] is the set of all limits, in [-Infinity,Infinity], of f(x_n) with every x_n in the intersection of A and I. Points of I outside A are ignored, and f[I] is Interval[] if I does not meet A.*)
+
+
+(* ::Subsection:: *)
+(*Functions that are not real everywhere*)
+
+
+(* Mathematica already works this way at poles, as in 1/Interval[{0,3}], but leaves expressions
+   like Log[Interval[{-1,1}]] unevaluated. dom is the closure of the domain, and excluded lists the
+   endpoints of dom that are not in the domain. *)
+MissedPart[{a_,b_},excluded_]:=a==b&&AnyTrue[excluded,a==#&];
+LeavesDomain[g_Interval,dom_Interval,excluded_List]:=
+	TrueQ[Min[g]<=Max[g]]&&(Not[IntervalMemberQ[dom,g]]||AnyTrue[List@@g,MissedPart[#,excluded]&]);
+ToDomain[g_Interval,dom_Interval,excluded_List]:=
+	Interval@@Select[List@@IntervalIntersection[g,dom],Not[MissedPart[#,excluded]]&];
+RestrictToDomain[f_,dom_,excluded_]:=
+	(Interval/:f[g_Interval]:=f[ToDomain[g,dom,excluded]]/;LeavesDomain[g,dom,excluded]);
+
+
+(* ArcCoth, ArcSec, ArcCsc and ArcSech reduce to these *)
+Unprotect[Interval];
+RestrictToDomain[Log,Interval[{0,Infinity}],{0}];
+RestrictToDomain[ArcSin,Interval[{-1,1}],{}];
+RestrictToDomain[ArcCos,Interval[{-1,1}],{}];
+RestrictToDomain[ArcTanh,Interval[{-1,1}],{-1,1}];
+RestrictToDomain[ArcCosh,Interval[{1,Infinity}],{}];
+Interval/:Power[g_Interval,p_Rational]:=
+	With[{excluded=If[p<0,{0},{}]},
+		Power[ToDomain[g,Interval[{0,Infinity}],excluded],p]/;LeavesDomain[g,Interval[{0,Infinity}],excluded]];
+Interval/:Power[g_Interval,p_Integer?Negative]:=
+	Power[ToDomain[g,Interval[{-Infinity,Infinity}],{0}],p]/;LeavesDomain[g,Interval[{-Infinity,Infinity}],{0}];
+Protect[Interval];
+
+
 (* ::Subsubsection:: *)
 (*Zeta*)
 
 
 (* ::Text:: *)
-(*Zeta is decreasing on [-5/2,1) and on (1,Infinity]. Zeta' is increasing on (1,Infinity]. Any other part gives RealInterval.*)
+(*Zeta is decreasing on [-5/2,1) and on (1,Infinity]. Zeta' is increasing on (1,Infinity]. Neither is defined at 1. Where no rule is proved, the result is RealInterval.*)
 
 
 (* Proof that Zeta'<0 on [-5/2,1).
@@ -125,19 +160,24 @@ Begin["`Private`"]
    -5/2 <= s < -2: X < 0, 1/(1-s) < 1/3, psi(1+s/2) >= psi(-1/4) > 2.914, so Zeta'/Zeta < -0.5.
                   Here Zeta > 0, so Zeta' < 0.
    No rule is given for Zeta' below 1: that would need Zeta'' < 0, which is not proved here. *)
+(* each gives a list of pairs *)
 ZetaPart[{a_,b_}]:=Which[
-	a>=1&&b>1, {If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]},
-	-5/2<=a<1&&b<=1, {If[b==1,-Infinity,Zeta[b]],Zeta[a]},
-	True, {-Infinity,Infinity}];
-ZetaPrimePart[{a_,b_}]:=If[a<1||b==1,{-Infinity,Infinity},
-	{If[a==1,-Infinity,Zeta'[a]],If[b==Infinity,0,Zeta'[b]]}];
+	a==1==b, {},
+	a>=1, {{If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]}},
+	a<-5/2, {{-Infinity,Infinity}},
+	b<=1, {{If[b==1,-Infinity,Zeta[b]],Zeta[a]}},
+	True, Join[ZetaPart[{a,1}],ZetaPart[{1,b}]]];
+ZetaPrimePart[{a_,b_}]:=Which[
+	a==1==b, {},
+	a>=1, {{If[a==1,-Infinity,Zeta'[a]],If[b==Infinity,0,Zeta'[b]]}},
+	True, {{-Infinity,Infinity}}];
 
 
 Unprotect[Interval];
 Interval/:Zeta[Interval[]]=Interval[];
-Interval/:Zeta[g_Interval]:=Map[ZetaPart,g]/;TrueQ[Min[g]<=Max[g]];
+Interval/:Zeta[g_Interval]:=Interval@@Join@@Map[ZetaPart,List@@g]/;TrueQ[Min[g]<=Max[g]];
 Interval/:Zeta'[Interval[]]=Interval[];
-Interval/:Zeta'[g_Interval]:=Map[ZetaPrimePart,g]/;TrueQ[Min[g]<=Max[g]];
+Interval/:Zeta'[g_Interval]:=Interval@@Join@@Map[ZetaPrimePart,List@@g]/;TrueQ[Min[g]<=Max[g]];
 Protect[Interval];
 
 
@@ -155,8 +195,10 @@ Protect[Interval];
 
 
 Unprotect[Interval];
-(* a negative index has a pole at 0, so use interval division *)
-Interval /: Surd[g_Interval,n_Integer?Negative] := 1/Surd[g,-n] /; OddQ[n] || Min[g]>=0;
+Interval /: Surd[g_Interval,0] := Interval[]; (* undefined everywhere *)
+Interval /: Surd[g_Interval,n_Integer?Negative] := 1/Surd[g,-n];
+Interval /: Surd[g_Interval,n_Integer?EvenQ] :=
+	Surd[ToDomain[g,Interval[{0,Infinity}],{}],n]/;LeavesDomain[g,Interval[{0,Infinity}],{}];
 Interval /: Surd[g_Interval,n_Integer] := Map[Surd[#,n]&,g];
 Protect[Interval];
 
@@ -288,13 +330,17 @@ SamplePoint[g_Interval]:=
 		SamplePoint[First[parts[[Ordering[N[IntervalWidth[parts]],-1]]]]]];
 
 
-(* An enclosure that is not a real interval (Indeterminate, for example) gives no information. *)
+(* An enclosure that is not a real interval (Indeterminate, for example) gives no information.
+   Interval[] is information: the function is not defined at any point of the box. *)
 RealEnclosure[v_Interval]:=If[FreeQ[v,Indeterminate|ComplexInfinity|Undefined],v,RealInterval];
 RealEnclosure[v_]:=If[TrueQ[Element[v,Reals]],Interval[{v,v}],RealInterval];
 
 
-(* A value of f at a point, as a lower bound for its maximum. *)
-RealValue[v_]:=If[FreeQ[v,Indeterminate|ComplexInfinity|Undefined],v,-Infinity];
+(* Is v, the value of a function at a point, a real number? If not, the point is outside the domain. *)
+RealValueQ[v_]:=With[{n=Quiet[N[v]]},NumberQ[n]&&Head[n]=!=Complex];
+
+(* A value of f, as a lower bound for its maximum. *)
+LowerBoundValue[v_]:=If[RealValueQ[v],v,-Infinity];
 
 
 SplitInterval[g_Interval]:=
@@ -458,27 +504,33 @@ NRange[expr_,vars_,domains_]:=Module[{logicaldomain},
 	First[NMaximize[{expr,logicaldomain},vars]]}];
 
 
-MonotoneEnclosure[expr_,var_,int_Interval]:=
-	Which[
-	IntervalWidth[int]>0,
-	Interval[{Limit[expr,var->Min[int],Direction->"FromAbove"],Limit[expr,var->Max[int],Direction->"FromBelow"]}],
-	int===Interval[], Interval[],
-	True,
-	expr/.var->Min[int]];
+(* the value at a point, or Interval[] if it is not defined there *)
+PointEnclosure[expr_,var_,a_]:=With[{v=Quiet[expr/.var->a]},
+	If[FreeQ[v,DirectedInfinity|Indeterminate|Undefined]&&Element[v,Reals]=!=False,v,Interval[]]];
+
+MonotonePart[expr_,var_,{a_,b_}]:=
+	Interval[{Limit[expr,var->a,Direction->"FromAbove"],Limit[expr,var->b,Direction->"FromBelow"]}];
+
+(* If int is a single point, the result is the value there. *)
+MonotoneEnclosure[expr_,var_,int_Interval]:=PiecewiseMonotoneEnclosure[expr,var,{},int];
 
 
 PiecewiseMonotoneEnclosure[expr_,var_,criticalvalues_List,int_Interval]:=
-	Which[
-	int===Interval[],Interval[],
-	IntervalWidth[int]==0,expr/.var->Min[int],
-	True,
-	Module[{left,right,crits,vals},
-		crits=Select[criticalvalues,Min[int]<#<Max[int]&];
-		left=Limit[expr,var->Min[int],Direction->"FromAbove"];
-		right=Limit[expr,var->Max[int],Direction->"FromBelow"];
-		If[crits==={},Interval[{left,right}],
-			vals=Join[{left,right},Map[Limit[expr,var->#]&,crits]];
-			Interval[MinMax[vals]]]]];
+	Module[{AsInterval,OnPart},
+		AsInterval[v_Interval]:=v;
+		AsInterval[v_]:=Interval[{v,v}];
+		OnPart[{a_,b_}]:=
+			Module[{crits,ends},
+				If[a==b,Return[AsInterval[PointEnclosure[expr,var,a]],Module]];
+				crits=Select[criticalvalues,a<=#<=b&];
+				ends=Sort[DeleteDuplicates[Join[{a,b},crits],Equal],Less];
+				(* one-sided limits on each piece, and the values at the exceptions themselves *)
+				IntervalUnion@@Join[
+					Map[MonotonePart[expr,var,#]&,Partition[ends,2,1]],
+					Map[AsInterval[PointEnclosure[expr,var,#]]&,crits]]];
+		If[Length[int]==1&&Min[int]==Max[int],
+			PointEnclosure[expr,var,Min[int]],
+			IntervalUnion@@Map[OnPart,List@@int]]];
 
 
 (* ::Section::Closed:: *)
@@ -517,7 +569,9 @@ NewtonsMethod[f_,df_,domain_Interval,OptionsPattern[]]:=
 			Module[{m,fm,slope,new},
 				m=If[IntervalWidth[dom]===Infinity,SamplePoint[dom],IntervalMidpoint[dom]];
 				fm=f[m];
-				slope=RealEnclosure[df[dom]];
+				(* a point where f is not defined, or a slope enclosure that is empty, says nothing *)
+				If[Not[RealValueQ[fm]],Return[Halves[dom],Module]];
+				slope=RealEnclosure[df[dom]]/.Interval[]->RealInterval;
 				(* 0/slope says nothing if slope contains 0 *)
 				If[IntervalMemberQ[slope,0]&&PossibleZeroQ[fm],Return[Halves[dom],Module]];
 				If[Min[slope]==0==Max[slope],Return[{},Module]]; (* a nonzero constant *)
@@ -560,7 +614,7 @@ ProveNonNegative[F_,gapF_,box_List,OptionsPattern[]]:=
 
 			middles=SamplePoint[sdm];
 			value=F@@middles;
-			If[Negative[value],
+			If[RealValueQ[value]&&Negative[value],
 				fails={middles,N[value,50]};
 				stillworking=False];
 
@@ -606,7 +660,10 @@ IntervalIntegrate[gapF_,domain_Interval,OptionsPattern[]]:=
 		
 		ints=SplitInterval[dom];
 		diameters=Map[IntervalWidth,ints];
-		values=Map[gapF,ints]*diameters;
+		values=Map[RealEnclosure[gapF[#]]&,ints];
+		(* f must be defined almost everywhere, so an empty enclosure means there is no integral to enclose *)
+		If[MemberQ[values,Interval[]],Return[RealInterval,Module]];
+		values=values*diameters;
 		current=Plus@@values;
 		length=IntervalWidth[dom];
 		
@@ -666,7 +723,9 @@ IntervalMaximize[F_,gapF_,box_List,DetailedOutput_,SplittingMethod_,DomainTolera
 	where (* output intervals guaranteed to contain the location of the maximum *)
 	},
 	
-		lowerbound = RealValue[F@@SamplePoint[box]];
+		(* Only values of F raise the lower bound. The minimum of an enclosure cannot, because
+		   F might not be defined anywhere in that box. *)
+		lowerbound = LowerBoundValue[F@@SamplePoint[box]];
 		working = CreateDataStructure["PriorityQueue"];(* L *)
 		int = RealEnclosure[gapF @@ box];
 		working["Push",{Max[N[int,2-Log[10,RangeTolerance]]], int, box}];
@@ -675,23 +734,22 @@ IntervalMaximize[F_,gapF_,box_List,DetailedOutput_,SplittingMethod_,DomainTolera
 		
 		While[Not[working["EmptyQ"]],
 			{rank, int, dom} = working["Pop"];
-			{fmin, fmax} = MinMax[int];
 			
-			If[fmax >= lowerbound,
-				lowerbound = Max[lowerbound,fmin];
+			If[int =!= Interval[] && Max[int] >= lowerbound,
+				{fmin, fmax} = MinMax[int];
+				lowerbound = Max[lowerbound, LowerBoundValue[F @@ SamplePoint[dom]]];
 				If[fmax-fmin < RangeTolerance 
 					|| 
 					Max[IntervalWidth[dom]] < DomainTolerance,
 					
 					potential["Push",{fmax,dom}],
 					
-					lowerbound = Max[lowerbound, RealValue[F @@ SamplePoint[dom]]];
 					subdomains = SplitForSearch[dom, SplittingMethod, DomainTolerance];
 					If[SplittingMethod === "Each Dimension", (* the same box is reached by several routes *)
 						subdomains = Select[subdomains, Not[KeyExistsQ[seen,#]]&];
 						Scan[(seen[#]=True)&, subdomains]];
 					subdomains = Map[{RealEnclosure[gapF @@ #], #}&, subdomains];
-					subdomains = Select[subdomains, Max[First[#]] >= lowerbound&];
+					subdomains = Select[subdomains, First[#] =!= Interval[] && Max[First[#]] >= lowerbound&];
 					subdomains = Map[{N[Max[#1[[1]]]], #1[[1]], #1[[2]]}&, subdomains];
 					Scan[working["Push", #]&, subdomains ]
 				]
@@ -706,9 +764,9 @@ IntervalMaximize[F_,gapF_,box_List,DetailedOutput_,SplittingMethod_,DomainTolera
 			{fmax,dom} = potential["Pop"];
 			If[fmax >= lowerbound , upperbound = Max[upperbound,fmax]; successful["Push",dom]]];
 		
-		where = If[DetailedOutput , IntervalSimplify[Normal[successful]], IntervalHull[Normal[successful]] ];
+		where = If[DetailedOutput , IntervalSimplify[Normal[successful]], If[successful["EmptyQ"], {}, IntervalHull[Normal[successful]]] ];
 			
-		{Interval[{lowerbound,upperbound}], where}
+		{If[where === {}, Interval[], Interval[{lowerbound,upperbound}]], where}
 	];
 	
 
