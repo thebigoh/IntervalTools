@@ -21,13 +21,13 @@ RealInterval::usage = "RealInterval is the interval Interval[{-Infinity, Infinit
 IntervalHull::usage = "IntervalHull[int1, int2, ...] gives the smallest single interval containing every inti.
 IntervalHull[{box1, box2, ...}] gives the smallest box containing every boxi, where a box is a list of d Interval objects.";
 
-IntervalSimplify::usage = "IntervalSimplify[{box1, box2, ...}] gives a list of boxes, typically shorter, with the same union. A box is a list of d Interval objects. Boxes are merged only in dimensions 1 and 2.";
+IntervalSimplify::usage = "IntervalSimplify[{box1, box2, ...}] gives a list of boxes, typically shorter, with the same union. A box is a list of d Interval objects. In dimension 1 overlapping and adjacent intervals are merged; in dimension 2 only boxes with the same first interval are merged; in higher dimensions only duplicates are removed.";
 
 IntervalWidth::usage = "IntervalWidth[int] gives Max[int] - Min[int]. Gaps in a multi-part interval are ignored, and IntervalWidth[Interval[]] is -Infinity. Listable.";
 
 IntervalRadius::usage = "IntervalRadius[int] gives half of IntervalWidth[int]. Listable.";
 
-IntervalMidpoint::usage = "IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, and may lie in a gap of a multi-part interval. Listable.";
+IntervalMidpoint::usage = "IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, is infinite if only one end of int is infinite, and may lie in a gap of a multi-part interval. Listable.";
 
 Magnitude::usage = "Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Listable.";
 
@@ -42,9 +42,9 @@ SimplistInteriorPoint::usage = "SimplistInteriorPoint[int] gives a point strictl
 
 NRange::usage = "NRange[expr, {x1, x2, ...}, {int1, int2, ...}] gives a numerical estimate {min, max} of the range of expr for xi in inti, using NMinimize and NMaximize. The result is not rigorous.";
 
-MonotoneEnclosure::usage = "MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on int. Endpoint values are computed as one-sided limits.";
+MonotoneEnclosure::usage = "MonotoneEnclosure[expr, x, int] gives the range of expr for x in int, assuming without checking that expr is continuous and monotone in x on int. Endpoint values are computed as one-sided limits. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval.";
 
-PiecewiseMonotoneEnclosure::usage = "PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous on int and monotone between consecutive ci. The ci outside int are ignored.";
+PiecewiseMonotoneEnclosure::usage = "PiecewiseMonotoneEnclosure[expr, x, {c1, c2, ...}, int] gives the range of expr for x in int, assuming without checking that expr is continuous on int and monotone between consecutive ci. The ci outside int are ignored. If int is Interval[{a, a}], the result is the value of expr at a, not an Interval.";
 
 SplitInterval::usage = "SplitInterval[int] splits int at SimplistInteriorPoint[int], giving a list of two intervals. An int with no interior is not split.
 SplitInterval[{int1, int2, ...}] splits a box, giving a list of boxes whose union is the original box.
@@ -53,7 +53,7 @@ The option Method can be \"Every Dimension\" (default; 2^d boxes), \"Fattest Dim
 RationalFunctionQ::usage = "RationalFunctionQ[expr, {x1, x2, ...}] gives True if expr is, as written, a rational function of the xi, and False otherwise. No simplification is attempted, so False means only that the form is not obviously rational.";
 
 IntervalGraphics::usage = "IntervalGraphics[int] gives a Graphics object showing int on the horizontal axis.
-IntervalGraphics[{box1, box2, ...}, {xint, yint}] gives a Graphics object showing the two-dimensional boxes, clipped to the bounded viewing window {xint, yint}. Boxes smaller than 2^-16 of the window are drawn as points.
+IntervalGraphics[{box1, box2, ...}, {xint, yint}] gives a Graphics object showing the two-dimensional boxes, clipped to the bounded viewing window {xint, yint}. Boxes with area less than 2^-16 of the window are drawn as points.
 IntervalGraphics[boxes, window, directives] applies graphics directives to those points.";
 
 RigorousPlot::usage = "RigorousPlot[intF, dom, rng, opts] plots rectangles that cover the part of the graph of f with x in dom and f(x) in rng, where intF is an interval enclosure of f and dom and rng are bounded intervals. The opts are passed to Show.";
@@ -68,7 +68,7 @@ Options: MaxDepth (default 10), the number of times to subdivide; SplittingMetho
 IntervalIntegrate::usage = "IntervalIntegrate[intF, int] gives an interval containing the integral of f over the bounded interval int, where intF is an interval enclosure of f.
 Options: ErrorBound (default 10^-4), the target width of the result; DomainBound (default 10^-5), the fraction of the width of int below which pieces are not subdivided further. The result can be wider than ErrorBound if DomainBound is reached first.";
 
-SimpleSolve::usage = "SimpleSolve[f, intF, {int1, int2, ...}, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given box, where intF is an interval enclosure of f. A box in the list need not contain a zero. The option SplittingMethod (default \"Fattest Dimension\") is as for Method in SplitInterval.";
+SimpleSolve::usage = "SimpleSolve[f, intF, {int1, int2, ...}, eps] gives a list of boxes, each of width at most eps in every dimension, whose union contains every zero of f in the given box, where intF is an interval enclosure of f. Only intF is used; f itself is never evaluated. A box in the list need not contain a zero. The option SplittingMethod (default \"Fattest Dimension\") is as for Method in SplitInterval.";
 
 NewtonsMethod::usage = "NewtonsMethod[f, intDf, int] gives an interval, possibly with several parts, that contains every zero of f in the interval int. Here f is a function of one variable and intDf is an interval enclosure of its derivative f', not of f. The result Interval[] proves that f has no zero in int; a nonempty result does not prove that one exists.
 Options: AccuracyGoal and PrecisionGoal (default 8), which set the target width; MaxRecursion (default 10).";
@@ -80,7 +80,7 @@ RigorousMaximize::usage = "RigorousMaximize[f, intF, {int1, int2, ...}] gives {v
 
 SplittingMethod::usage = "SplittingMethod is an option for ProveNonNegative, SimpleSolve, RigorousMinimize and RigorousMaximize that specifies how boxes are subdivided. Its values are those of the Method option of SplitInterval.";
 MaxDepth::usage = "MaxDepth is an option for ProveNonNegative that specifies how many times a box can be subdivided.";
-Certificate::usage = "Certificate is an option for ProveNonNegative that specifies whether to return every box examined (True) or only the last of each kind (False).";
+Certificate::usage = "Certificate is an option for ProveNonNegative that specifies whether to return all of the undecided and proved boxes (True) or only the last of each kind (False). Boxes that were subdivided are not returned.";
 ErrorBound::usage = "ErrorBound is an option for IntervalIntegrate that specifies the target width of the result.";
 DomainBound::usage = "DomainBound is an option for IntervalIntegrate that specifies the fraction of the width of the domain below which pieces are not subdivided.";
 DomainTolerance::usage = "DomainTolerance is an option for RigorousMinimize and RigorousMaximize that specifies the side length below which a box is not subdivided.";
@@ -399,11 +399,13 @@ rectangles=Flatten[Map[intTOrect,L]];
 
 domainarea=IntervalWidth[domain[[1]]]*IntervalWidth[domain[[2]]];
 
-smallrectangles=Select[rectangles,Area[#]<domainarea/2^16&]/.Rectangle[{a_,b_},{c_,d_}]:>Point[({a,b}+{c,d})/2];
+smallrectangles=Select[rectangles,Times@@(#[[2]]-#[[1]])<domainarea/2^16&];
 largerectangles=Complement[rectangles,smallrectangles];
+smallrectangles=smallrectangles/.Rectangle[{a_,b_},{c_,d_}]:>Point[({a,b}+{c,d})/2];
 
-Graphics[Join[{Gray,opts},smallrectangles,{LightGray,EdgeForm[Directive[Thin,Dashed,Blue]]},
-							largerectangles]]];
+(* separate lists, so that opts affect only the points *)
+Graphics[{Join[{Gray,opts},smallrectangles],
+	Join[{LightGray,EdgeForm[Directive[Thin,Dashed,Blue]]},largerectangles]}]];
 
 
 RigorousPlot[gapF_, domain_Interval, range_Interval, opts___] :=

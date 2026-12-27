@@ -43,3 +43,6 @@ VerificationTest[NewtonsMethod[#^2 - 2 &, 2 # &, Interval[{3, 4}]], Interval[], 
 (* integration and plots *)
 VerificationTest[With[{r = IntervalIntegrate[#^2 &, #1, ErrorBound -> 1/100]}, IntervalMemberQ[r, #2] && IntervalWidth[r] < 2/100] & @@@ {{Interval[{0, 1}], 1/3}, {Interval[{0, 1}, {2, 3}], 20/3}}, {True, True}, TestID -> "integrate", TimeConstraint -> 20]
 VerificationTest[Union[Map[Head, Rest[First[RigorousPlot[1/(# - 1/3) &, Interval[{-1, 2}], Interval[{-1000, 1000}]]]]]], {Rectangle}, TestID -> "plot-rectangles"]
+VerificationTest[With[{g = First[IntervalGraphics[{{Interval[{0, 1}], Interval[{0, 1}]}, {Interval[{2, 2 + 1/1000}], Interval[{2, 2 + 1/1000}]}, {Interval[{3, 3}], Interval[{0, 1}]}}, {Interval[{0, 4}], Interval[{0, 4}]}, Red]]}, {Cases[g[[1]], _Point | _Rectangle | Red], Cases[g[[2]], _Point | _Rectangle | Red]}],
+ {{Red, Point[{4001/2000, 4001/2000}], Point[{3, 1/2}]}, {Rectangle[{0, 0}, {1, 1}]}}, TestID -> "graphics-small-boxes"]
+VerificationTest[{MonotoneEnclosure[x^2, x, Interval[{2, 2}]], PiecewiseMonotoneEnclosure[x^2, x, {0}, Interval[{2, 2}]]}, {4, 4}, TestID -> "enclosure-at-point"]
