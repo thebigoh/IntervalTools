@@ -108,11 +108,27 @@ Begin["`Private`"]
 
 
 (* ::Text:: *)
-(*On (1,Infinity], Zeta is decreasing and Zeta' is increasing. A part that contains a point less than 1 gives RealInterval.*)
+(*Zeta is decreasing on [-5/2,1) and on (1,Infinity]. Zeta' is increasing on (1,Infinity]. Any other part gives RealInterval.*)
 
 
-ZetaPart[{a_,b_}]:=If[a<1||b==1,{-Infinity,Infinity},
-	{If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]}];
+(* Proof that Zeta'<0 on [-5/2,1).
+   Let xi(s) = (s-1) Pi^(-s/2) Gamma(1+s/2) Zeta(s) and X = xi'/xi. Then
+     (1)  Zeta'/Zeta(s) = 1/(1-s) + Log[Pi]/2 - psi(1+s/2)/2 + X(s),   psi = PolyGamma[0,.].
+   Since xi(s) = xi(1-s), X(1-s) = -X(s) and X(1/2) = 0. By the Hadamard product, with zeros
+   rho = beta + I gamma, X'(s) = Sum (gamma^2-(s-beta)^2)/Abs[s-rho]^4, which is positive on
+   [-5/2,1) because Abs[gamma] > 14 and 0 < beta < 1. So X is increasing there.
+   1/2 <= s < 1:  X >= 0, 1/(1-s) >= 2, psi(1+s/2) <= psi(3/2) < 0.037, so Zeta'/Zeta > 0.
+   -2 < s <= 1/2: X >= X(-2) = -X(3) > -0.115, 1/(1-s) > 1/3, psi(1+s/2) <= psi(5/4) < -0.227,
+                  so Zeta'/Zeta > 0.9.
+   In both cases Zeta < 0, so Zeta' < 0.
+   s = -2:        Zeta'(-2) = -Zeta(3)/(4 Pi^2) < 0.
+   -5/2 <= s < -2: X < 0, 1/(1-s) < 1/3, psi(1+s/2) >= psi(-1/4) > 2.914, so Zeta'/Zeta < -0.5.
+                  Here Zeta > 0, so Zeta' < 0.
+   No rule is given for Zeta' below 1: that would need Zeta'' < 0, which is not proved here. *)
+ZetaPart[{a_,b_}]:=Which[
+	a>=1&&b>1, {If[b==Infinity,1,Zeta[b]],If[a==1,Infinity,Zeta[a]]},
+	-5/2<=a<1&&b<=1, {If[b==1,-Infinity,Zeta[b]],Zeta[a]},
+	True, {-Infinity,Infinity}];
 ZetaPrimePart[{a_,b_}]:=If[a<1||b==1,{-Infinity,Infinity},
 	{If[a==1,-Infinity,Zeta'[a]],If[b==Infinity,0,Zeta'[b]]}];
 
