@@ -77,3 +77,4 @@ VerificationTest[With[{f = If[# < 1, 5 + Sqrt[-1 - #^2], #] &, e = Function[x, I
 VerificationTest[SimpleSolve[Log, Log, {Interval[{-4, -1}]}, 1/4], {}, TestID -> "domain-solve"]
 VerificationTest[With[{r = NewtonsMethod[Log, 1/# &, Interval[{0, 3}]]}, IntervalMemberQ[r, 1] && IntervalWidth[r] < 1/100], True, TestID -> "domain-newton", TimeConstraint -> 20]
 VerificationTest[{IntervalIntegrate[Sqrt, Interval[{-1, 1}]], IntervalMemberQ[IntervalIntegrate[Sqrt, Interval[{0, 1}], ErrorBound -> 1/100], 2/3]}, {RealInterval, True}, TestID -> "domain-integrate", TimeConstraint -> 20]
+VerificationTest[{Magnitude[Interval[]], Magnitude[Interval[{-3, 2}]], Mignitude[Interval[]]}, {0, 3, Infinity}, TestID -> "magnitude-empty"]

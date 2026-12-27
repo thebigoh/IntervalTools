@@ -29,7 +29,7 @@ IntervalRadius::usage = "IntervalRadius[int] gives half of IntervalWidth[int]. L
 
 IntervalMidpoint::usage = "IntervalMidpoint[int] gives (Min[int] + Max[int])/2. The result is Indeterminate for Interval[] and RealInterval, is infinite if only one end of int is infinite, and may lie in a gap of a multi-part interval. Listable.";
 
-Magnitude::usage = "Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Listable.";
+Magnitude::usage = "Magnitude[int] gives the largest absolute value of a point of int, i.e. the least x >= 0 with int contained in Interval[{-x, x}]. Magnitude[Interval[]] is 0. Listable.";
 
 Mignitude::usage = "Mignitude[int] gives the smallest absolute value of a point of int; it is 0 exactly when int contains 0. Listable.";
 
@@ -273,6 +273,7 @@ Mignitude[g_Real]  := Abs[g];
 
 
 SetAttributes[Magnitude,Listable];
+Magnitude[Interval[]] = 0;
 Magnitude[g_Interval] := Max[Abs[Max[g]],Abs[Min[g]]];
 Magnitude[g_Real] := Abs[g];
 
