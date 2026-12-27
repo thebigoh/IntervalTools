@@ -91,7 +91,9 @@ Options: AccuracyGoal and PrecisionGoal (default 8), which set the target width;
 RigorousMinimize::usage = "RigorousMinimize[f, intF, int] gives {val, where}, where val is an interval containing the global minimum of f on the interval int, and where is an interval, possibly with several parts, containing every point at which it is attained. Here f is a function of one variable and intF is an interval enclosure of f.
 RigorousMinimize[f, intF, box] does the same for a function of d variables on an IntervalBox, or on the union of a list of boxes; where is then a list of boxes.
 Points where f is not defined are ignored. If intF shows that f is not defined anywhere on the domain, val is Interval[], and where is Interval[] or {}.
-Options: RangeTolerance and DomainTolerance (default 2^-20), where a piece is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default \"Fattest Dimension\"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces where by a single interval or box containing it, which is Interval[] or IntervalBox[] if it is empty.";
+Options: RangeTolerance and DomainTolerance (default 2^-20), where a piece is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default \"Fattest Dimension\"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces where by a single interval or box containing it, which is Interval[] or IntervalBox[] if it is empty; Method (default \"MooreSkelboe\").
+Method -> \"Newton\", for a function of one variable on an Interval, first uses NewtonsMethod on f' to isolate the critical points, and then searches only near those, the endpoints, and any places where f might not be smooth. f must be given by a formula in standard functions; otherwise \"MooreSkelboe\" is used, with a message.
+Method -> {\"Newton\", df, intDDf} uses the given derivative df and interval enclosure intDDf of f''. It assumes, without checking, that f is continuous on each part of int, and twice differentiable in the interior except where intDDf is unbounded.";
 
 RigorousMaximize::usage = "RigorousMaximize[f, intF, int] gives {val, where}, where val is an interval containing the global maximum of f on the interval int, and where is an interval, possibly with several parts, containing every point at which it is attained. Here f is a function of one variable and intF is an interval enclosure of f.
 RigorousMaximize[f, intF, box] does the same for a function of d variables on an IntervalBox, or on the union of a list of boxes; where is then a list of boxes.
@@ -1328,19 +1330,24 @@ IntervalIntegrate[gapF_, domain_Interval, OptionsPattern[]] :=
 RigorousMinimize[f, intF, int] gives {val, where}, where val is an interval containing the global minimum of f on the interval int, and where is an interval, possibly with several parts, containing every point at which it is attained. Here f is a function of one variable and intF is an interval enclosure of f.
 RigorousMinimize[f, intF, box] does the same for a function of d variables on an IntervalBox, or on the union of a list of boxes; where is then a list of boxes.
 Points where f is not defined are ignored. If intF shows that f is not defined anywhere on the domain, val is Interval[], and where is Interval[] or {}.
-Options: RangeTolerance and DomainTolerance (default 2^-20), where a piece is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default "Fattest Dimension"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces where by a single interval or box containing it, which is Interval[] or IntervalBox[] if it is empty.
+Options: RangeTolerance and DomainTolerance (default 2^-20), where a piece is not subdivided once its range or its largest side is smaller than the tolerance; SplittingMethod (default "Fattest Dimension"), as for Method in SplitInterval; DetailedOutput (default True), where False replaces where by a single interval or box containing it, which is Interval[] or IntervalBox[] if it is empty; Method (default "MooreSkelboe").
+Method -> "Newton", for a function of one variable on an Interval, first uses NewtonsMethod on f' to isolate the critical points, and then searches only near those, the endpoints, and any places where f might not be smooth. f must be given by a formula in standard functions; otherwise "MooreSkelboe" is used, with a message.
+Method -> {"Newton", df, intDDf} uses the given derivative df and interval enclosure intDDf of f''. It assumes, without checking, that f is continuous on each part of int, and twice differentiable in the interior except where intDDf is unbounded.
 *)
 
 Options[RigorousMinimize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
-     -> 2^-20, RangeTolerance -> 2^-20};
+     -> 2^-20, RangeTolerance -> 2^-20, Method -> "MooreSkelboe"};
 
-RigorousMinimize[F_, gapF_, region_, opts___] :=
+RigorousMinimize[F_, gapF_, region_, OptionsPattern[]] :=
     Module[{newF, newgapF, vals, domains},
         newF[x___] := -F[x];
         newgapF[x___] := -gapF[x];
-        {vals, domains} = RigorousMaximize[newF, newgapF, region, opts];
+        {vals, domains} = IntervalMaximize[newF, newgapF, region, StartingPieces[RigorousMinimize, F,
+             region, OptionValue[Method], OptionValue[DomainTolerance]], OptionValue[DetailedOutput], OptionValue[
+            SplittingMethod], OptionValue[DomainTolerance], OptionValue[RangeTolerance]];
         {-vals, domains}
-    ] /; DomainQ[region] || NotADomain[RigorousMinimize, region];
+    ] /; (DomainQ[region] || NotADomain[RigorousMinimize, region]) && (OptimizerMethodQ[OptionValue[Method
+        ], region] || NotAMethod[RigorousMinimize, OptionValue[Method]]);
 
 (*
 RigorousMaximize[f, intF, int] gives {val, where}, where val is an interval containing the global maximum of f on the interval int, and where is an interval, possibly with several parts, containing every point at which it is attained. Here f is a function of one variable and intF is an interval enclosure of f.
@@ -1348,17 +1355,206 @@ RigorousMaximize[f, intF, box] does the same for a function of d variables on an
 The options are those of RigorousMinimize.
 *)
 
-Options[RigorousMaximize] = {DetailedOutput -> True, SplittingMethod -> "Fattest Dimension", DomainTolerance
-     -> 2^-20, RangeTolerance -> 2^-20};
+Options[RigorousMaximize] = Options[RigorousMinimize];
 
 RigorousMaximize[F_, gapF_, region_, OptionsPattern[]] :=
-    IntervalMaximize[F, gapF, region, OptionValue[DetailedOutput], OptionValue[SplittingMethod], OptionValue[
-        DomainTolerance], OptionValue[RangeTolerance]] /; DomainQ[region] || NotADomain[RigorousMaximize, region];
+    IntervalMaximize[F, gapF, region, StartingPieces[RigorousMaximize, F, region, OptionValue[Method],
+         OptionValue[DomainTolerance]], OptionValue[DetailedOutput], OptionValue[SplittingMethod], OptionValue[
+        DomainTolerance], OptionValue[RangeTolerance]] /; (DomainQ[region] || NotADomain[RigorousMaximize,
+         region]) && (OptimizerMethodQ[OptionValue[Method], region] || NotAMethod[RigorousMaximize, OptionValue[
+        Method]]);
+
+
+(* The option Method *)
+
+OptimizerMethodQ["MooreSkelboe", _] = True;
+
+OptimizerMethodQ["Newton" | {"Newton", _, _}, _Interval] = True;
+
+OptimizerMethodQ[_, _] = False;
+
+NotAMethod[f_, arg_] :=
+    (Message[f::method, arg]; False);
+
+Scan[Function[f,
+    f::method = "`1` cannot be used as the Method here. Use \"MooreSkelboe\" or, for a function of one variable on an Interval, \"Newton\" or {\"Newton\", df, intDDf}.";
+    f::smooth = "The method \"Newton\" needs a formula in standard functions, and `1` is not one. Using \"MooreSkelboe\" instead. To supply f' and an enclosure of f'', use Method -> {\"Newton\", df, intDDf}."
+    ], {RigorousMinimize, RigorousMaximize}];
+
+(* The pieces that the search starts from: all of the region, or, for "Newton", a smaller set that
+   contains every point where the maximum or minimum can be. *)
+
+StartingPieces[_, _, region_, "MooreSkelboe", _] :=
+    Pieces[region];
+
+StartingPieces[_, F_, region_, {"Newton", df_, ddf_}, tol_] :=
+    Map[Interval, List @@ CandidateSet[F, df, ddf, None, region, tol]];
+
+StartingPieces[caller_, F_, region_, "Newton", tol_] :=
+    Module[{formula = Quiet[F[\[FormalT]]], conditions, d1, d2},
+        conditions = AnalyticConditions[formula, \[FormalT]];
+        If[conditions === $Failed,
+            Message[caller::smooth, formula];
+            Return[Pieces[region], Module]
+        ];
+        d1 = D[formula, \[FormalT]];
+        d2 = D[d1, \[FormalT]];
+        Map[Interval, List @@ CandidateSet[F, (d1 /. \[FormalT] -> #)&, (d2 /. \[FormalT] -> #)&, AllTrue[
+            conditions /. \[FormalT] -> #, ConditionHoldsQ]&, region, tol]]
+    ];
+
+
+(* AnalyticConditions[expr, t] gives a list of conditions that together imply that expr is a real
+   analytic function of t, or $Failed if expr contains a function that is not listed here. It has
+   IsPositive[u] for u > 0 and IsNonZero[u] for u != 0. *)
+
+AnalyticConditions[expr_, t_] :=
+    Module[{parts, conditions},
+        parts = Select[Cases[{expr}, _, {1, Infinity}], Not[FreeQ[#, t]] && # =!= t&];
+        conditions = Map[AnalyticAt, DeleteDuplicates[parts]];
+        If[MemberQ[conditions, $Failed],
+            $Failed
+            ,
+            DeleteDuplicates[Join @@ conditions]
+        ]
+    ];
+
+AnalyticAt[_Plus | _Times | (Sin | Cos | Sinh | Cosh | Tanh | Sech | ArcTan | ArcSinh | Erf | Erfc)[_]] =
+    {};
+
+AnalyticAt[Power[_, _Integer?Positive]] = {};
+
+AnalyticAt[Power[u_, _Integer]] :=
+    {IsNonZero[u]};
+
+AnalyticAt[Power[u_, _]] :=
+    {IsPositive[u]};
+
+AnalyticAt[(Log | Gamma | LogGamma)[u_]] :=
+    {IsPositive[u]};
+
+AnalyticAt[(Tan | Sec)[u_]] :=
+    {IsNonZero[Cos[u]]};
+
+AnalyticAt[(Cot | Csc)[u_]] :=
+    {IsNonZero[Sin[u]]};
+
+AnalyticAt[(Coth | Csch | ArcCsch | ArcCot | CubeRoot)[u_]] :=
+    {IsNonZero[u]};
+
+AnalyticAt[Surd[u_, _Integer?OddQ]] :=
+    {IsNonZero[u]};
+
+AnalyticAt[Surd[u_, _Integer]] :=
+    {IsPositive[u]};
+
+AnalyticAt[(ArcSin | ArcCos | ArcTanh)[u_]] :=
+    {IsPositive[1 - u], IsPositive[1 + u]};
+
+AnalyticAt[(ArcSec | ArcCsc | ArcCoth)[u_]] :=
+    {IsPositive[u^2 - 1]};
+
+AnalyticAt[ArcCosh[u_]] :=
+    {IsPositive[u - 1]};
+
+AnalyticAt[ArcSech[u_]] :=
+    {IsPositive[u], IsPositive[1 - u]};
+
+AnalyticAt[Zeta[u_]] :=
+    {IsNonZero[u - 1]};
+
+AnalyticAt[_] = $Failed;
+
+(* the condition holds at every point, where u is now an enclosure or a number *)
+
+ConditionHoldsQ[IsPositive[u_]] :=
+    With[{v = RealEnclosure[u]},
+        v =!= Interval[] && TrueQ[Min[v] > 0]
+    ];
+
+ConditionHoldsQ[IsNonZero[u_]] :=
+    With[{v = RealEnclosure[u]},
+        v =!= Interval[] && Not[IntervalMemberQ[v, 0]]
+    ];
+
+ConditionHoldsQ[_] = False;
+
+
+(* CandidateSet gives an Interval that contains every point of int where the maximum or minimum of F
+   can be, or be approached. Each part of int is subdivided. A bounded piece is regular if
+   analyticQ gives True for it and the enclosure of F'' is bounded there. On a regular piece only the
+   zeros of F' are kept. Pieces that are still not regular after MaxLevel subdivisions are kept whole.
+   Between the points that are kept, F is differentiable and F' is not 0, so F is strictly monotone
+   there, and its supremum and infimum are its limits at points that are kept.
+   If analyticQ is None, the caller vouches for F. Signs that F, F' or F'' is not defined somewhere
+   then make the whole part a candidate. *)
+
+CandidateSet[F_, df_, ddf_, analyticQ_, int_Interval, tol_] :=
+    IntervalIntersection[int, IntervalUnion @@ Map[PartCandidates[F, df, ddf, analyticQ, #, tol]&, List
+         @@ int]];
+
+PartCandidates[F_, df_, ddf_, analyticQ_, {a_, b_}, tol_] :=
+    Module[{MaxLevel = 10, giveup, undefined, slope, bend, regularQ, zeros, candidates, end, inward},
+        If[a == b,
+            Return[Interval[{a, b}], Module]
+        ];
+        undefined[] := Throw[Interval[{a, b}], giveup];
+        slope[m_] :=
+            With[{v = Quiet[df[m]]},
+                If[RealValueQ[v],
+                    v
+                    ,
+                    undefined[]
+                ]
+            ];
+        bend[x_] :=
+            With[{v = RealEnclosure[Quiet[ddf[x]]]},
+                If[v === Interval[],
+                    undefined[]
+                    ,
+                    v
+                ]
+            ];
+        regularQ[x_] := IntervalWidth[x] < Infinity && (analyticQ === None || analyticQ[x]) && Magnitude[
+            bend[x]] < Infinity;
+        zeros[x_] := NewtonsMethod[slope, bend, x, AccuracyGoal -> Max[8, Ceiling[1 - Log[10, tol]]],
+             PrecisionGoal -> Infinity];
+        candidates[x_, level_] :=
+            Which[
+                regularQ[x],
+                    {zeros[x]}
+                ,
+                level == 0,
+                    {x}
+                ,
+                True,
+                    Join @@ Map[candidates[#, level - 1]&, SplitInterval[x]]
+            ];
+        (* If F is not defined at an endpoint, its limit there matters, so take a short piece. *)
+        inward = Min[tol, b - a] / 2;
+        end[e_, inside_] :=
+            Which[
+                Abs[e] == Infinity,
+                    Interval[]
+                ,
+                RealValueQ[Quiet[F[e]]],
+                    Interval[{e, e}]
+                ,
+                analyticQ =!= None || RealValueQ[Quiet[F[inside]]],
+                    Interval[{e, inside}]
+                ,
+                True,
+                    undefined[]
+            ];
+        Catch[IntervalUnion @@ Join[{end[a, a + inward], end[b, b - inward]}, candidates[Interval[{a,
+            b}], MaxLevel]], giveup]
+    ];
+
 
 (* lowerbound and upperbound bound the maximum. The queues working, potential and successful hold
    the pieces left to split, the pieces small enough to stop at, and the pieces in the output. *)
 
-IntervalMaximize[F_, gapF_, region_, DetailedOutput_, SplittingMethod_, DomainTolerance_, RangeTolerance_
+IntervalMaximize[F_, gapF_, region_, pieces_, DetailedOutput_, SplittingMethod_, DomainTolerance_, RangeTolerance_
     ] :=
     Module[
         {upperbound, lowerbound, working, potential, successful, rank, fmin, fmax, subdomains, dom, int,
@@ -1366,20 +1562,21 @@ IntervalMaximize[F_, gapF_, region_, DetailedOutput_, SplittingMethod_, DomainTo
         ,
         (* Only values of F raise the lower bound. The minimum of an enclosure cannot, *)
         (* because F might not be defined anywhere in that piece. *)
+        (* A piece is discarded only if it is certain that Max[int] < lowerbound. *)
         lowerbound = -Infinity;
         working = CreateDataStructure["PriorityQueue"];(* L *)
         Do[
             int = RealEnclosure[ApplyToPiece[gapF, dom]];
             working["Push", {Max[N[int, 2 - Log[10, RangeTolerance]]], int, dom}]
             ,
-            {dom, Pieces[region]}
+            {dom, pieces}
         ];
         potential = CreateDataStructure["Queue"];(* C *)
         While[
             Not[working["EmptyQ"]]
             ,
             {rank, int, dom} = working["Pop"];
-            If[int =!= Interval[] && Max[int] >= lowerbound,
+            If[int =!= Interval[] && Not[TrueQ[Max[int] < lowerbound]],
                 {fmin, fmax} = MinMax[int];
                 lowerbound = Max[lowerbound, LowerBoundValue[ApplyToPoint[F, SamplePoint[dom]]]];
                 If[fmax - fmin < RangeTolerance || LargestWidth[dom] < DomainTolerance,
@@ -1391,7 +1588,7 @@ IntervalMaximize[F_, gapF_, region_, DetailedOutput_, SplittingMethod_, DomainTo
                         Scan[(seen[#] = True)&, subdomains]
                     ];
                     subdomains = Map[{RealEnclosure[ApplyToPiece[gapF, #]], #}&, subdomains];
-                    subdomains = Select[subdomains, First[#] =!= Interval[] && Max[First[#]] >= lowerbound&
+                    subdomains = Select[subdomains, First[#] =!= Interval[] && Not[TrueQ[Max[First[#]] < lowerbound]]&
                         ];
                     subdomains = Map[{N[Max[#1[[1]]]], #1[[1]], #1[[2]]}&, subdomains];
                     Scan[working["Push", #]&, subdomains]
@@ -1405,7 +1602,7 @@ IntervalMaximize[F_, gapF_, region_, DetailedOutput_, SplittingMethod_, DomainTo
             Not[potential["EmptyQ"]]
             ,
             {fmax, dom} = potential["Pop"];
-            If[fmax >= lowerbound,
+            If[Not[TrueQ[fmax < lowerbound]],
                 upperbound = Max[upperbound, fmax];
                 successful["Push", dom]
             ]

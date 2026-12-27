@@ -61,6 +61,26 @@ Similarly, `box[[i]]` is the pair `{a, b}`, and `Interval[box[[i]]]` is the i-th
 - `IntervalBox[]` is the empty box. `RigorousMinimize` and `RigorousMaximize` give it with `DetailedOutput -> False` if there is nothing to enclose.
 - `NewtonsMethod`, `IntervalIntegrate`, `RigorousPlot`, `MonotoneEnclosure` and `PiecewiseMonotoneEnclosure` are for functions of one variable only, and take an `Interval`.
 
+## Newton's method in one-variable optimization
+
+For a function of one variable, `RigorousMinimize` and `RigorousMaximize` have a second method:
+
+    RigorousMinimize[f, intF, Interval[{0, 3}], Method -> "Newton"]
+
+It first uses `NewtonsMethod` on f' to isolate the critical points, and then starts the Moore-Skelboe search from these pieces only:
+
+- small intervals that contain the zeros of f';
+- the endpoints of each part of the domain (or a short piece there, if f is not defined at the endpoint);
+- pieces where f was not shown to be smooth, such as those around a pole or a cusp, and the unbounded pieces.
+
+Everywhere else f' exists and is not 0, so f is strictly monotone there and the extreme values cannot be missed. This usually needs far fewer evaluations of `intF`, and gives tighter results. It can be slower if f has many critical points, or if f' and f'' are complicated.
+
+- `Method -> "Newton"` differentiates f symbolically, and uses intervals to check where f is analytic. f must be given by a formula in standard functions; otherwise there is a message, and the default method is used.
+- `Method -> {"Newton", df, intDDf}` uses your own derivative df and interval enclosure intDDf of f''. It assumes, **without checking**, that f is continuous on each part of the domain, and twice differentiable in the interior except where intDDf is unbounded.
+- `Method -> "MooreSkelboe"` is the default. It does not use derivatives.
+
+With either method, a search on an unbounded interval might not finish if f, or the enclosure `intF`, is unbounded near infinity in the direction of the optimum.
+
 ## Metadata
       Author: Kevin O'Bryant
       Date:   May 7, 2020

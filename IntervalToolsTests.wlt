@@ -120,6 +120,35 @@ VerificationTest[Head[IntervalGraphics[{}, IntervalBox[{0, 1}, {0, 1}, {0, 1}]]]
 VerificationTest[Head[IntervalWidth[IntervalBox[{2, 1}, {0, 1}]]], IntervalWidth, {IntervalWidth::box}, TestID -> "box-message-width"]
 VerificationTest[Head[SplitInterval[IntervalBox[{0, 1}]]], SplitInterval, {SplitInterval::box}, TestID -> "box-message-split"]
 
+(* Method -> "Newton": {value, bounds on the location} of the minimum and maximum, checked against exact values *)
+newtonCheck[f_, int_, {min_, argmin_}, {max_, argmax_}] := With[{lo = Quiet[RigorousMinimize[f, f, int, Method -> "Newton"]], hi = Quiet[RigorousMaximize[f, f, int, Method -> "Newton"]]},
+  {IntervalMemberQ[First[lo], min], IntervalMemberQ[Last[lo], argmin], IntervalMemberQ[First[hi], max], IntervalMemberQ[Last[hi], argmax]}];
+VerificationTest[newtonCheck[(# - 1) (# - 3) (#^2 + 2) + 7 &, Interval[{0, 3}], {With[{r = Root[4 #^3 - 12 #^2 + 10 # - 8 &, 1]}, (r - 1) (r - 3) (r^2 + 2) + 7], Root[4 #^3 - 12 #^2 + 10 # - 8 &, 1]}, {13, 0}], {True, True, True, True}, TestID -> "newton-opt-quartic", TimeConstraint -> 20]
+VerificationTest[newtonCheck[#/(1 + #^2) &, Interval[{-5, 5}], {-1/2, -1}, {1/2, 1}], {True, True, True, True}, TestID -> "newton-opt-bell", TimeConstraint -> 20]
+VerificationTest[newtonCheck[Sqrt[#^2] + #/3 &, Interval[{-1, 2}], {0, 0}, {8/3, 2}], {True, True, True, True}, TestID -> "newton-opt-kink", TimeConstraint -> 20]
+VerificationTest[newtonCheck[CubeRoot[#]^2 &, Interval[{-1, 1}], {0, 0}, {1, -1}], {True, True, True, True}, TestID -> "newton-opt-cusp", TimeConstraint -> 20]
+VerificationTest[newtonCheck[1/# &, Interval[{-1, 1}], {-Infinity, 0}, {Infinity, 0}], {True, True, True, True}, TestID -> "newton-opt-pole", TimeConstraint -> 20]
+VerificationTest[newtonCheck[ArcCot, Interval[{-1, 1}], {-Pi/2, 0}, {Pi/2, 0}], {True, True, True, True}, TestID -> "newton-opt-jump", TimeConstraint -> 20]
+(* f is not defined at the left end, or on part of the interval *)
+VerificationTest[newtonCheck[Log, Interval[{0, 1}], {-Infinity, 0}, {0, 1}], {True, True, True, True}, TestID -> "newton-opt-limit-at-end", TimeConstraint -> 20]
+VerificationTest[newtonCheck[#^(5/2) + # &, Interval[{-1/100, 1}], {0, 0}, {2, 1}], {True, True, True, True}, TestID -> "newton-opt-domain-end", TimeConstraint -> 20]
+VerificationTest[newtonCheck[(#^2 - 1)^(5/2) + # &, Interval[{-11/10, 2}], {-1.0898, -1.1}, {3^(5/2) + 2, 2}][[3 ;;]], {True, True}, TestID -> "newton-opt-domain-gap", TimeConstraint -> 20]
+VerificationTest[newtonCheck[#^2 &, Interval[{-3, -2}, {1, 1}, {2, 3}], {1, 1}, {9, -3}], {True, True, True, True}, TestID -> "newton-opt-union", TimeConstraint -> 20]
+VerificationTest[RigorousMinimize[(#^2 - 1)^2 &, (#^2 - 1)^2 &, RealInterval, Method -> "Newton"] // {IntervalMemberQ[First[#], 0], IntervalMemberQ[Last[#], -1], IntervalMemberQ[Last[#], 1], Length[Last[#]]} &, {True, True, True, 2}, TestID -> "newton-opt-unbounded", TimeConstraint -> 20]
+VerificationTest[{RigorousMaximize[Sin, Sin, Interval[], Method -> "Newton"], RigorousMaximize[Sqrt, Sqrt, Interval[{-2, -1}], Method -> "Newton"]}, {{Interval[], Interval[]}, {Interval[], Interval[]}}, TestID -> "newton-opt-empty"]
+(* the point of the method: few evaluations of the enclosure, and tight results *)
+VerificationTest[Block[{n = 0}, With[{r = RigorousMinimize[Sin[#] + Sin[10 #/3] &, (n++; Sin[#] + Sin[10 #/3]) &, Interval[{27/10, 15/2}], Method -> "Newton"]}, {n < 100, IntervalWidth[First[r]] < 10^-8, IntervalWidth[Last[r]] < 10^-7}]], {True, True, True}, TestID -> "newton-opt-few-evaluations", TimeConstraint -> 20]
+(* derivatives given by the caller *)
+VerificationTest[With[{f = Abs[#]^3 - # &}, RigorousMinimize[f, f, Interval[{-1, 2}], Method -> {"Newton", 3 # Abs[#] - 1 &, 6 Abs[#] &}]] // {IntervalMemberQ[First[#], -2/(3 Sqrt[3])], IntervalMemberQ[Last[#], 1/Sqrt[3]]} &, {True, True}, TestID -> "newton-opt-given-derivatives", TimeConstraint -> 20]
+VerificationTest[IntervalMemberQ[First[RigorousMinimize[#^(5/2) + # &, #^(5/2) + # &, Interval[{-1/100, 1}], Method -> {"Newton", 5/2 #^(3/2) + 1 &, 15/4 #^(1/2) &}]], 0], True, TestID -> "newton-opt-given-undefined", TimeConstraint -> 20]
+VerificationTest[IntervalMemberQ[First[RigorousMaximize[Sin, Sin, Interval[{0, 3}], Method -> {"Newton", Function[x, Cos[x]], RealInterval &}]], 1], True, TestID -> "newton-opt-given-no-information", TimeConstraint -> 20]
+(* a formula that cannot be checked, and invalid methods *)
+VerificationTest[IntervalMemberQ[First[RigorousMinimize[Abs[# - 1/3] &, Abs[# - 1/3] &, Interval[{0, 1}], Method -> "Newton"]], 0], True, {RigorousMinimize::smooth}, TestID -> "newton-opt-not-smooth", TimeConstraint -> 20]
+VerificationTest[Head[RigorousMaximize[Plus, Plus, IntervalBox[{0, 1}, {0, 1}], Method -> "Newton"]], RigorousMaximize, {RigorousMaximize::method}, TestID -> "newton-opt-box"]
+VerificationTest[Head[RigorousMinimize[Sin, Sin, Interval[{0, 1}], Method -> "Other"]], RigorousMinimize, {RigorousMinimize::method}, TestID -> "newton-opt-invalid"]
+(* bounds that are too large to compare must not make the domain look empty *)
+VerificationTest[TimeConstrained[First[Quiet[RigorousMaximize[Exp[-#] &, Exp[-#] &, RealInterval]]], 2, "unfinished"] =!= Interval[], True, TestID -> "maximize-huge-values", TimeConstraint -> 20]
+
 (* each command's usage message is repeated, as a comment, just before its code *)
 VerificationTest[With[{code = Last[StringSplit[Import[FileNameJoin[{DirectoryName[$TestFileName], "IntervalTools.wl"}], "Text"], "Begin[\"`Private`\"]"]],
    options = {"SplittingMethod", "MaxDepth", "Certificate", "ErrorBound", "DomainBound", "DomainTolerance", "RangeTolerance", "DetailedOutput"}},
