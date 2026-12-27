@@ -330,7 +330,7 @@ Protect[Interval];
 (*Actual Code*)
 
 
-(* ::Section::Closed:: *)
+(* ::Section:: *)
 (*Interval Operations*)
 
 
@@ -1322,7 +1322,7 @@ IntervalIntegrate[gapF_, domain_Interval, OptionsPattern[]] :=
     ];
 
 
-(* ::Section::Closed:: *)
+(* ::Section:: *)
 (*Global Optimization*)
 
 
