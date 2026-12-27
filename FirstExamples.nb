@@ -748,10 +748,9 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"ProveNonNegative", "[", 
   RowBox[{"f", ",", "gapF", ",", 
-   RowBox[{"IntervalBox", "[", 
-    RowBox[{"Interval", "[", 
-     RowBox[{"{", 
-      RowBox[{"2", ",", "3"}], "}"}], "]"}], "]"}]}], "]"}]], "Input",
+   RowBox[{"Interval", "[", 
+    RowBox[{"{", 
+      RowBox[{"2", ",", "3"}], "}"}], "]"}]}], "]"}]], "Input",
  CellChangeTimes->{{3.784918665583619*^9, 3.784918692098583*^9}, {
   3.784918740957952*^9, 3.784918746180332*^9}, {3.784918926476097*^9, 
   3.7849189265582647`*^9}, {3.787139202308876*^9, 3.787139238342152*^9}, {
@@ -1594,11 +1593,10 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"ProveNonNegative", "[", 
   RowBox[{"f", ",", "gapF", ",", 
-   RowBox[{"IntervalBox", "[", 
-    RowBox[{"Interval", "[", 
-     RowBox[{"{", 
+   RowBox[{"Interval", "[", 
+    RowBox[{"{", 
       RowBox[{
-       RowBox[{"-", "Infinity"}], ",", "Infinity"}], "}"}], "]"}], "]"}], ",", 
+       RowBox[{"-", "Infinity"}], ",", "Infinity"}], "}"}], "]"}], ",", 
    RowBox[{"MaxDepth", "\[Rule]", " ", "12"}]}], "]"}]], "Input",
  CellChangeTimes->{{3.784918665583619*^9, 3.784918692098583*^9}, {
    3.784918740957952*^9, 3.784918746180332*^9}, {3.784918926476097*^9, 
@@ -2524,11 +2522,10 @@ Cell[CellGroupData[{
 Cell[BoxData[
  RowBox[{"ProveNonNegative", "[", 
   RowBox[{"f", ",", "gapF", ",", 
-   RowBox[{"IntervalBox", "[", 
-    RowBox[{"Interval", "[", 
-     RowBox[{"{", 
+   RowBox[{"Interval", "[", 
+    RowBox[{"{", 
       RowBox[{
-       RowBox[{"-", "Infinity"}], ",", "Infinity"}], "}"}], "]"}], "]"}], ",", 
+       RowBox[{"-", "Infinity"}], ",", "Infinity"}], "}"}], "]"}], ",", 
    RowBox[{"MaxDepth", "\[Rule]", "12"}]}], "]"}]], "Input",
  CellChangeTimes->{{3.787139395239868*^9, 3.78713941072841*^9}},
  CellLabel->"In[44]:=",ExpressionUUID->"1a8e45f4-5ea5-47c8-afb2-68b418555777"],
@@ -2788,7 +2785,7 @@ Cell[BoxData[{
     RowBox[{"ProveNonNegative", "[", 
      RowBox[{"f", ",", "f", ",", 
       RowBox[{"IntervalBox", "[", 
-       RowBox[{"RealInterval", ",", "RealInterval"}], "]"}]}], "]"}]}], ";"}],
+       RowBox[{RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}], ",", RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}]}], "]"}]}], "]"}]}], ";"}],
    "]"}], "\[IndentingNewLine]", 
  RowBox[{"Map", "[", 
   RowBox[{"Length", ",", "cert"}], "]"}]}], "Input",
@@ -2856,14 +2853,12 @@ Cell[BoxData[
      ",", 
      RowBox[{"IntervalBox", "[", 
       RowBox[{
-       RowBox[{"Interval", "[", 
-        RowBox[{"{", 
+       RowBox[{"{", 
          RowBox[{
-          RowBox[{"-", "3"}], ",", "3"}], "}"}], "]"}], ",", 
-       RowBox[{"Interval", "[", 
-        RowBox[{"{", 
+          RowBox[{"-", "3"}], ",", "3"}], "}"}], ",", 
+       RowBox[{"{", 
          RowBox[{
-          RowBox[{"-", "3"}], ",", "3"}], "}"}], "]"}]}], "]"}]}], "]"}], ",", 
+          RowBox[{"-", "3"}], ",", "3"}], "}"}]}], "]"}]}], "]"}], ",", 
    RowBox[{"Axes", "->", "True"}]}], "]"}]], "Input",
  CellChangeTimes->{3.849567907746015*^9},
  CellLabel->"In[9]:=",ExpressionUUID->"b19c3360-42ee-4584-9ec3-44b24b9ca4e3"],
@@ -8756,7 +8751,7 @@ Cell[BoxData[{
     RowBox[{"ProveNonNegative", "[", 
      RowBox[{"f", ",", "f", ",", 
       RowBox[{"IntervalBox", "[", 
-       RowBox[{"RealInterval", ",", "RealInterval"}], "]"}], ",", 
+       RowBox[{RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}], ",", RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}]}], "]"}], ",", 
       RowBox[{"MaxDepth", "\[Rule]", "25"}]}], "]"}]}], ";"}], 
   "]"}], "\[IndentingNewLine]", 
  RowBox[{"Map", "[", 
@@ -8802,14 +8797,12 @@ Cell[BoxData[
      ",", 
      RowBox[{"IntervalBox", "[", 
       RowBox[{
-       RowBox[{"Interval", "[", 
-        RowBox[{"{", 
+       RowBox[{"{", 
          RowBox[{
-          RowBox[{"-", "3"}], ",", "3"}], "}"}], "]"}], ",", 
-       RowBox[{"Interval", "[", 
-        RowBox[{"{", 
+          RowBox[{"-", "3"}], ",", "3"}], "}"}], ",", 
+       RowBox[{"{", 
          RowBox[{
-          RowBox[{"-", "3"}], ",", "3"}], "}"}], "]"}]}], "]"}]}], "]"}], ",", 
+          RowBox[{"-", "3"}], ",", "3"}], "}"}]}], "]"}]}], "]"}], ",", 
    RowBox[{"Axes", "->", "True"}]}], "]"}]], "Input",
  CellChangeTimes->{{3.788540915570137*^9, 3.788540936828141*^9}, 
    3.788541062232786*^9, {3.788541100820571*^9, 3.788541126464902*^9}, {

@@ -5,10 +5,10 @@ Get[FileNameJoin[{DirectoryName[$TestFileName], "IntervalTools.wl"}]];
 VerificationTest[Complement[Names["IntervalTools`*"], Select[Names["IntervalTools`*"], StringQ[ToExpression[# <> "::usage"]] &]], {}, TestID -> "usage-all-public-symbols"]
 
 (* splitting *)
-VerificationTest[SplitInterval[IntervalBox[Interval[{0, 1}], Interval[{0, 2}]], Method -> "Each Dimension"],
- {IntervalBox[Interval[{0, 1/2}], Interval[{0, 2}]], IntervalBox[Interval[{1/2, 1}], Interval[{0, 2}]], IntervalBox[Interval[{0, 1}], Interval[{0, 1}]], IntervalBox[Interval[{0, 1}], Interval[{1, 2}]]}, TestID -> "split-each"]
-VerificationTest[SplitInterval[IntervalBox[Interval[{0, 1}], Interval[{2, 2}]]], {IntervalBox[Interval[{0, 1/2}], Interval[{2, 2}]], IntervalBox[Interval[{1/2, 1}], Interval[{2, 2}]]}, TestID -> "split-zero-width"]
-VerificationTest[SplitInterval[IntervalBox[Interval[{2, 2}]], Method -> #] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, Table[{IntervalBox[Interval[{2, 2}]]}, 4], TestID -> "split-point-box"]
+VerificationTest[SplitInterval[IntervalBox[{0, 1}, {0, 2}], Method -> "Each Dimension"],
+ {IntervalBox[{0, 1/2}, {0, 2}], IntervalBox[{1/2, 1}, {0, 2}], IntervalBox[{0, 1}, {0, 1}], IntervalBox[{0, 1}, {1, 2}]}, TestID -> "split-each"]
+VerificationTest[SplitInterval[IntervalBox[{0, 1}, {2, 2}]], {IntervalBox[{0, 1/2}, {2, 2}], IntervalBox[{1/2, 1}, {2, 2}]}, TestID -> "split-zero-width"]
+VerificationTest[SplitInterval[Interval[{2, 2}], Method -> #] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, Table[{Interval[{2, 2}]}, 4], TestID -> "split-point-box"]
 VerificationTest[SplitInterval[Interval[{-2, -1}, {1, 2}]], {Interval[{-2, -1}], Interval[{1, 2}]}, TestID -> "split-gap"]
 
 (* primitives *)
@@ -20,21 +20,21 @@ VerificationTest[Surd[Interval[{-8, -1}], -3], Interval[{-1, -1/2}], TestID -> "
 VerificationTest[{IntervalHull[Interval[]], IntervalHull[Interval[], Interval[]], IntervalHull[Interval[{1, 2}], Interval[]]}, {Interval[], Interval[], Interval[{1, 2}]}, TestID -> "hull-empty"]
 
 (* ProveNonNegative *)
-VerificationTest[First[ProveNonNegative[#1 - #2 + 1/2 &, #1 - #2 + 1/2 &, IntervalBox[Interval[{0, 3}], Interval[{0, 1}]], SplittingMethod -> "Each Dimension"]] =!= {}, True, TestID -> "prove-each"]
-VerificationTest[ProveNonNegative[#^2 - 2 &, #^2 - 2 &, IntervalBox[Interval[{0, 0}]]][[1, 1]], {0}, TestID -> "prove-point"]
-VerificationTest[ProveNonNegative[# &, Indeterminate &, IntervalBox[Interval[{0, 1}]], MaxDepth -> 0], {{}, {IntervalBox[Interval[{0, 1}]]}, {}}, TestID -> "prove-indeterminate"]
+VerificationTest[First[ProveNonNegative[#1 - #2 + 1/2 &, #1 - #2 + 1/2 &, IntervalBox[{0, 3}, {0, 1}], SplittingMethod -> "Each Dimension"]] =!= {}, True, TestID -> "prove-each"]
+VerificationTest[ProveNonNegative[#^2 - 2 &, #^2 - 2 &, Interval[{0, 0}]][[1, 1]], 0, TestID -> "prove-point"]
+VerificationTest[ProveNonNegative[# &, Indeterminate &, Interval[{0, 1}], MaxDepth -> 0], {{}, Interval[{0, 1}], Interval[]}, TestID -> "prove-indeterminate"]
 
 (* optimizers *)
 SeedRandom[1]; (* "Random Dimension" can be slow for an unlucky seed *)
-VerificationTest[With[{r = RigorousMinimize[#1^2 + (#2 - 1/3)^2 &, #1^2 + (#2 - 1/3)^2 &, IntervalBox[Interval[{-1, 3}], Interval[{-1, 3}]], RangeTolerance -> 1/100, SplittingMethod -> #]}, 
-    IntervalMemberQ[First[r], 0] && IntervalWidth[First[r]] < 1/50 && AnyTrue[Last[r], IntervalMemberQ[#[[1]], 0] && IntervalMemberQ[#[[2]], 1/3] &]] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, {True, True, True, True}, TestID -> "minimize-2d", TimeConstraint -> 30]
-VerificationTest[With[{r = RigorousMinimize[#^2 &, #^2 &, IntervalBox[Interval[{-2, -1}, {1, 2}]]]}, {IntervalMemberQ[First[r], 1], IntervalWidth[First[r]] < 2^-19, AnyTrue[Last[r], IntervalMemberQ[First[#], -1] &], AnyTrue[Last[r], IntervalMemberQ[First[#], 1] &]}], {True, True, True, True}, TestID -> "minimize-gap"]
-VerificationTest[RigorousMinimize[#^2 - 2 &, #^2 - 2 &, IntervalBox[Interval[{3, 3}]]], {Interval[{7, 7}], {IntervalBox[Interval[{3, 3}]]}}, TestID -> "minimize-point"]
-VerificationTest[With[{r = RigorousMinimize[#1^2 + (#2 - 1/3)^2 + #3^2 &, #1^2 + (#2 - 1/3)^2 + #3^2 &, IntervalBox[Interval[{-1, 3}], Interval[{-1, 3}], Interval[{-1, 2}]], RangeTolerance -> 1/10]}, MatchQ[Last[r], {IntervalBox[_Interval, _Interval, _Interval] ..}] && IntervalMemberQ[First[r], 0]], True, TestID -> "minimize-3d"]
+VerificationTest[With[{r = RigorousMinimize[#1^2 + (#2 - 1/3)^2 &, #1^2 + (#2 - 1/3)^2 &, IntervalBox[{-1, 3}, {-1, 3}], RangeTolerance -> 1/100, SplittingMethod -> #]}, 
+    IntervalMemberQ[First[r], 0] && IntervalWidth[First[r]] < 1/50 && AnyTrue[Last[r], IntervalMemberQ[Interval[#[[1]]], 0] && IntervalMemberQ[Interval[#[[2]]], 1/3] &]] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, {True, True, True, True}, TestID -> "minimize-2d", TimeConstraint -> 30]
+VerificationTest[With[{r = RigorousMinimize[#^2 &, #^2 &, Interval[{-2, -1}, {1, 2}]]}, {IntervalMemberQ[First[r], 1], IntervalWidth[First[r]] < 2^-19, IntervalMemberQ[Last[r], -1], IntervalMemberQ[Last[r], 1]}], {True, True, True, True}, TestID -> "minimize-gap"]
+VerificationTest[RigorousMinimize[#^2 - 2 &, #^2 - 2 &, Interval[{3, 3}]], {Interval[{7, 7}], Interval[{3, 3}]}, TestID -> "minimize-point"]
+VerificationTest[With[{r = RigorousMinimize[#1^2 + (#2 - 1/3)^2 + #3^2 &, #1^2 + (#2 - 1/3)^2 + #3^2 &, IntervalBox[{-1, 3}, {-1, 3}, {-1, 2}], RangeTolerance -> 1/10]}, MatchQ[Last[r], {IntervalBox[{_, _}, {_, _}, {_, _}] ..}] && IntervalMemberQ[First[r], 0]], True, TestID -> "minimize-3d"]
 
 (* zeros *)
-VerificationTest[SimpleSolve[#^2 - 2 &, #^2 - 2 &, IntervalBox[Interval[{0, 2}]], 1/10], {IntervalBox[Interval[{11/8, 23/16}]]}, TestID -> "simplesolve"]
-VerificationTest[With[{r = SimpleSolve[#1^2 + #2^2 - 1 &, #1^2 + #2^2 - 1 &, IntervalBox[Interval[{0, 2}], Interval[{0, 2}]], 1/4, SplittingMethod -> #]}, r =!= {} && AllTrue[r, Max[IntervalWidth[#]] <= 1/4 &] && AnyTrue[r, IntervalMemberQ[#[[1]], 3/5] && IntervalMemberQ[#[[2]], 4/5] &]] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, {True, True, True, True}, TestID -> "simplesolve-2d", TimeConstraint -> 20]
+VerificationTest[SimpleSolve[#^2 - 2 &, #^2 - 2 &, Interval[{0, 2}], 1/10], Interval[{11/8, 23/16}], TestID -> "simplesolve"]
+VerificationTest[With[{r = SimpleSolve[#1^2 + #2^2 - 1 &, #1^2 + #2^2 - 1 &, IntervalBox[{0, 2}, {0, 2}], 1/4, SplittingMethod -> #]}, r =!= {} && AllTrue[r, Max[IntervalWidth[#]] <= 1/4 &] && AnyTrue[r, IntervalMemberQ[Interval[#[[1]]], 3/5] && IntervalMemberQ[Interval[#[[2]]], 4/5] &]] & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, {True, True, True, True}, TestID -> "simplesolve-2d", TimeConstraint -> 20]
 VerificationTest[With[{r = NewtonsMethod[Cos, -Sin[#] &, Interval[{-2, -1}]]}, IntervalMemberQ[r, -Pi/2] && IntervalWidth[r] < 10^-6], True, TestID -> "newton-negative", TimeConstraint -> 10]
 VerificationTest[With[{r = NewtonsMethod[#^2 - 2 &, 2 # &, #]}, IntervalMemberQ[r, #2] && Max[Map[Last[#] - First[#] &, List @@ r]] < 10^-6] & @@@ {{Interval[{-2, -1}], -Sqrt[2]}, {Interval[{1, 2}], Sqrt[2]}, {Interval[{0, Infinity}], Sqrt[2]}, {RealInterval, Sqrt[2]}, {RealInterval, -Sqrt[2]}}, {True, True, True, True, True}, TestID -> "newton-sqrt2", TimeConstraint -> 20]
 VerificationTest[With[{r = NewtonsMethod[#^3 - # &, 3 #^2 - 1 &, Interval[{-2, 2}]]}, Map[IntervalMemberQ[r, #] &, {-1, 0, 1}]], {True, True, True}, TestID -> "newton-zero-at-midpoint", TimeConstraint -> 20]
@@ -43,7 +43,7 @@ VerificationTest[NewtonsMethod[#^2 - 2 &, 2 # &, Interval[{3, 4}]], Interval[], 
 (* integration and plots *)
 VerificationTest[With[{r = IntervalIntegrate[#^2 &, #1, ErrorBound -> 1/100]}, IntervalMemberQ[r, #2] && IntervalWidth[r] < 2/100] & @@@ {{Interval[{0, 1}], 1/3}, {Interval[{0, 1}, {2, 3}], 20/3}}, {True, True}, TestID -> "integrate", TimeConstraint -> 20]
 VerificationTest[Union[Map[Head, Rest[First[RigorousPlot[1/(# - 1/3) &, Interval[{-1, 2}], Interval[{-1000, 1000}]]]]]], {Rectangle}, TestID -> "plot-rectangles"]
-VerificationTest[With[{g = First[IntervalGraphics[{IntervalBox[Interval[{0, 1}], Interval[{0, 1}]], IntervalBox[Interval[{2, 2 + 1/1000}], Interval[{2, 2 + 1/1000}]], IntervalBox[Interval[{3, 3}], Interval[{0, 1}]]}, IntervalBox[Interval[{0, 4}], Interval[{0, 4}]], Red]]}, {Cases[g[[1]], _Point | _Rectangle | Red], Cases[g[[2]], _Point | _Rectangle | Red]}],
+VerificationTest[With[{g = First[IntervalGraphics[{IntervalBox[{0, 1}, {0, 1}], IntervalBox[{2, 2 + 1/1000}, {2, 2 + 1/1000}], IntervalBox[{3, 3}, {0, 1}]}, IntervalBox[{0, 4}, {0, 4}], Red]]}, {Cases[g[[1]], _Point | _Rectangle | Red], Cases[g[[2]], _Point | _Rectangle | Red]}],
  {{Red, Point[{4001/2000, 4001/2000}], Point[{3, 1/2}]}, {Rectangle[{0, 0}, {1, 1}]}}, TestID -> "graphics-small-boxes"]
 VerificationTest[{MonotoneEnclosure[x^2, x, Interval[{2, 2}]], PiecewiseMonotoneEnclosure[x^2, x, {0}, Interval[{2, 2}]]}, {4, 4}, TestID -> "enclosure-at-point"]
 
@@ -67,37 +67,58 @@ VerificationTest[{ArcSin[Interval[{0, 2}]], ArcCos[Interval[{0, 2}]], ArcCosh[In
  {Interval[{0, Pi/2}], Interval[{0, Pi/2}], Interval[{0, 0}], Interval[{0, Infinity}], Interval[], Interval[], Interval[{0, Pi/3}], Interval[]}, TestID -> "domain-inverse"]
 VerificationTest[{MonotoneEnclosure[Log[x], x, Interval[{0, 0}]], MonotoneEnclosure[Log[x], x, Interval[{0, 1}]], MonotoneEnclosure[x^2, x, Interval[{1, 2}, {3, 4}]], PiecewiseMonotoneEnclosure[1/x, x, {0}, Interval[{-1, 2}]], PiecewiseMonotoneEnclosure[Sign[x], x, {0}, Interval[{-1, 2}]], PiecewiseMonotoneEnclosure[x^2, x, {0}, Interval[{-1, 2}]], PiecewiseMonotoneEnclosure[Sin[x]/x, x, {0}, Interval[{-1, 2}]]},
  {Interval[], Interval[{-Infinity, 0}], Interval[{1, 4}, {9, 16}], Interval[{-Infinity, -1}, {1/2, Infinity}], Interval[{-1, -1}, {0, 0}, {1, 1}], Interval[{0, 4}], Interval[{Sin[2]/2, 1}]}, TestID -> "domain-monotone"]
-VerificationTest[{Last[#], First[#], #[[2]]} &[ProveNonNegative[Sqrt, Sqrt, IntervalBox[Interval[{-4, -1}]]]], {{IntervalBox[Interval[{-4, -1}]]}, {}, {}}, TestID -> "domain-prove-empty"]
-VerificationTest[Most[ProveNonNegative[2 - Log[#] &, 2 - Log[#] &, IntervalBox[Interval[{-1, 1}]]]], {{}, {}}, TestID -> "domain-prove"]
-VerificationTest[First[ProveNonNegative[Log, Log, IntervalBox[Interval[{-1, 1}]]]][[2]] < 0, True, TestID -> "domain-prove-fail"]
-VerificationTest[RigorousMinimize[Sqrt, Sqrt, IntervalBox[Interval[{-4, -1}]], DetailedOutput -> #] & /@ {True, False}, {{Interval[], {}}, {Interval[], IntervalBox[Interval[]]}}, TestID -> "domain-minimize-empty"]
-VerificationTest[With[{r = Quiet[RigorousMinimize[# Log[#] &, # Log[#] &, IntervalBox[Interval[{-1, 1}]], DomainTolerance -> 2^-10, RangeTolerance -> 2^-10], Infinity::indet]}, {IntervalMemberQ[First[r], -1/E], AnyTrue[Last[r], IntervalMemberQ[First[#], 1/E] &]}], {True, True}, TestID -> "domain-minimize", TimeConstraint -> 20]
+VerificationTest[{Last[#], First[#], #[[2]]} &[ProveNonNegative[Sqrt, Sqrt, Interval[{-4, -1}]]], {Interval[{-4, -1}], {}, Interval[]}, TestID -> "domain-prove-empty"]
+VerificationTest[Most[ProveNonNegative[2 - Log[#] &, 2 - Log[#] &, Interval[{-1, 1}]]], {{}, Interval[]}, TestID -> "domain-prove"]
+VerificationTest[First[ProveNonNegative[Log, Log, Interval[{-1, 1}]]][[2]] < 0, True, TestID -> "domain-prove-fail"]
+VerificationTest[RigorousMinimize[Sqrt, Sqrt, Interval[{-4, -1}], DetailedOutput -> #] & /@ {True, False}, {{Interval[], Interval[]}, {Interval[], Interval[]}}, TestID -> "domain-minimize-empty"]
+VerificationTest[With[{r = Quiet[RigorousMinimize[# Log[#] &, # Log[#] &, Interval[{-1, 1}], DomainTolerance -> 2^-10, RangeTolerance -> 2^-10], Infinity::indet]}, {IntervalMemberQ[First[r], -1/E], IntervalMemberQ[Last[r], 1/E]}], {True, True}, TestID -> "domain-minimize", TimeConstraint -> 20]
 (* an enclosure on a box where the function is not defined must not raise the lower bound *)
-VerificationTest[With[{f = If[# < 1, 5 + Sqrt[-1 - #^2], #] &, e = Function[x, If[Max[x] <= 1, Interval[{5, 6}], x]]}, IntervalMemberQ[First[RigorousMaximize[f, e, IntervalBox[Interval[{0, 3}]]]], 3]], True, TestID -> "domain-maximize-undefined-box"]
-VerificationTest[SimpleSolve[Log, Log, IntervalBox[Interval[{-4, -1}]], 1/4], {}, TestID -> "domain-solve"]
+VerificationTest[With[{f = If[# < 1, 5 + Sqrt[-1 - #^2], #] &, e = Function[x, If[Max[x] <= 1, Interval[{5, 6}], x]]}, IntervalMemberQ[First[RigorousMaximize[f, e, Interval[{0, 3}]]], 3]], True, TestID -> "domain-maximize-undefined-box"]
+VerificationTest[SimpleSolve[Log, Log, Interval[{-4, -1}], 1/4], Interval[], TestID -> "domain-solve"]
 VerificationTest[With[{r = NewtonsMethod[Log, 1/# &, Interval[{0, 3}]]}, IntervalMemberQ[r, 1] && IntervalWidth[r] < 1/100], True, TestID -> "domain-newton", TimeConstraint -> 20]
 VerificationTest[{IntervalIntegrate[Sqrt, Interval[{-1, 1}]], IntervalMemberQ[IntervalIntegrate[Sqrt, Interval[{0, 1}], ErrorBound -> 1/100], 2/3]}, {RealInterval, True}, TestID -> "domain-integrate", TimeConstraint -> 20]
 VerificationTest[{Magnitude[Interval[]], Magnitude[Interval[{-3, 2}]], Mignitude[Interval[]]}, {0, 3, Infinity}, TestID -> "magnitude-empty"]
 
 (* IntervalBox *)
-VerificationTest[With[{b = IntervalBox[Interval[{-3, -1}], Interval[{0, 4}]]}, {IntervalWidth[b], IntervalRadius[b], IntervalMidpoint[b], Magnitude[b], Mignitude[b], IntervalCorner[b], SimplistInteriorPoint[b], IntervalWidth[{b, b}]}],
+VerificationTest[With[{b = IntervalBox[{-3, -1}, {0, 4}]}, {IntervalWidth[b], IntervalRadius[b], IntervalMidpoint[b], Magnitude[b], Mignitude[b], IntervalCorner[b], SimplistInteriorPoint[b], IntervalWidth[{b, b}]}],
  {{2, 4}, {1, 2}, {-2, 2}, {3, 4}, {1, 0}, {-1, 0}, {-2, 2}, {{2, 4}, {2, 4}}}, TestID -> "box-sides"]
-VerificationTest[{IntervalHull[IntervalBox[Interval[{0, 1}], Interval[{0, 1}, {2, 3}]], IntervalBox[Interval[{4, 5}], Interval[{-1, 0}]]], IntervalHull[IntervalBox[Interval[{0, 1}, {2, 3}]]], IntervalHull[IntervalBox[Interval[]], IntervalBox[Interval[{1, 2}]]]},
- {IntervalBox[Interval[{0, 5}], Interval[{-1, 3}]], IntervalBox[Interval[{0, 3}]], IntervalBox[Interval[{1, 2}]]}, TestID -> "box-hull"]
-VerificationTest[{IntervalSimplify[{}], IntervalSimplify[{IntervalBox[Interval[{0, 1}]], IntervalBox[Interval[{5, 6}]], IntervalBox[Interval[{1, 2}]]}],
-  IntervalSimplify[{IntervalBox[Interval[{0, 1}], Interval[{0, 1}]], IntervalBox[Interval[{0, 1}], Interval[{1, 2}]], IntervalBox[Interval[{1, 2}], Interval[{0, 1}]]}],
-  IntervalSimplify[Table[IntervalBox[Interval[{0, 1}], Interval[{0, 1}], Interval[{0, 1}]], 2]]},
- {{}, {IntervalBox[Interval[{0, 2}]], IntervalBox[Interval[{5, 6}]]}, {IntervalBox[Interval[{0, 1}], Interval[{0, 2}]], IntervalBox[Interval[{1, 2}], Interval[{0, 1}]]}, {IntervalBox[Interval[{0, 1}], Interval[{0, 1}], Interval[{0, 1}]]}}, TestID -> "box-simplify"]
-VerificationTest[With[{a = IntervalBox[Interval[{0, 1}], Interval[{0, 3}]], b = IntervalBox[Interval[{0, 1}], Interval[{0, 1}, {2, 3}]], c = IntervalBox[Interval[{0, 1}]]}, {IntervalEqual[a], IntervalEqual[a, b], IntervalEqual[a, b, a], IntervalEqual[a, c], IntervalEqual[c, IntervalBox[Interval[{0, 2}]]]}], {True, True, True, False, False}, TestID -> "box-equal"]
-VerificationTest[Head /@ {SplitInterval[IntervalBox[Interval[{0, 1}], Interval[{0, 2}]], Method -> #][[1]], SplitInterval[Interval[{0, 1}]][[1]]} & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, Table[{IntervalBox, Interval}, 4], TestID -> "box-split-heads"]
-VerificationTest[Round[NRange[x^2 + y, {x, y}, IntervalBox[Interval[{-1, 2}], Interval[{0, 1}]]], 1/100], {0, 5}, TestID -> "box-nrange", TimeConstraint -> 20]
-VerificationTest[With[{r = RigorousMinimize[#1^2 + #2^2 &, #1^2 + #2^2 &, IntervalBox[Interval[{-1, 3}], Interval[{-1, 3}]], RangeTolerance -> 1/100, DetailedOutput -> False]}, MatchQ[Last[r], IntervalBox[_Interval, _Interval]] && AllTrue[List @@ Last[r], IntervalMemberQ[#, 0] &]], True, TestID -> "box-minimize-hull"]
-VerificationTest[Union[Map[Head, Join @@ Rest[ProveNonNegative[#1 #2 &, #1 #2 + 1/10 &, IntervalBox[Interval[{0, 1}], Interval[{-1/2, 1}]], MaxDepth -> 3, Certificate -> #]]]] & /@ {True, False}, {{IntervalBox}, {IntervalBox}}, TestID -> "box-prove-heads"]
-(* a list is not a box *)
-VerificationTest[Head[RigorousMinimize[#^2 &, #^2 &, {Interval[{0, 1}]}]], RigorousMinimize, {RigorousMinimize::box}, TestID -> "box-message-minimize"]
-VerificationTest[Head[ProveNonNegative[#^2 &, #^2 &, IntervalBox[3]]], ProveNonNegative, {ProveNonNegative::box}, TestID -> "box-message-prove"]
-VerificationTest[Head[SimpleSolve[#^2 &, #^2 &, {Interval[{0, 1}]}, 1/4]], SimpleSolve, {SimpleSolve::box}, TestID -> "box-message-solve"]
-VerificationTest[Head[IntervalGraphics[{}, {Interval[{0, 1}], Interval[{0, 1}]}]], IntervalGraphics, {IntervalGraphics::box}, TestID -> "box-message-graphics"]
+(* inexact sides are not rounded outward *)
+VerificationTest[With[{b = IntervalBox[{0.1, 0.7}, {-0.3, -0.2}]}, {IntervalCorner[b] === {0.1, -0.2}, IntervalHull[b] === b, IntervalSimplify[{b}] === {b}, SplitInterval[b][[1, 1, 1]] === 0.1}], {True, True, True, True}, TestID -> "box-inexact"]
+VerificationTest[{IntervalHull[IntervalBox[{0, 1}, {0, 3}], IntervalBox[{4, 5}, {-1, 0}]], IntervalHull[IntervalBox[], IntervalBox[{1, 2}, {3, 4}]], IntervalHull[IntervalBox[], IntervalBox[]]},
+ {IntervalBox[{0, 5}, {-1, 3}], IntervalBox[{1, 2}, {3, 4}], IntervalBox[]}, TestID -> "box-hull"]
+VerificationTest[{IntervalSimplify[{}], IntervalSimplify[{IntervalBox[]}],
+  IntervalSimplify[{IntervalBox[{0, 1}, {5, 6}], IntervalBox[{0, 1}, {1, 2}], IntervalBox[{1, 2}, {0, 1}], IntervalBox[{0, 1}, {0, 1}]}],
+  IntervalSimplify[{IntervalBox[{0, 1}, {0, 5}], IntervalBox[{0, 1}, {1, 2}], IntervalBox[{0, 1}, {Sqrt[2], 6}]}],
+  IntervalSimplify[Table[IntervalBox[{0, 1}, {0, 1}, {0, 1}], 2]]},
+ {{}, {}, {IntervalBox[{0, 1}, {0, 2}], IntervalBox[{0, 1}, {5, 6}], IntervalBox[{1, 2}, {0, 1}]}, {IntervalBox[{0, 1}, {0, 6}]}, {IntervalBox[{0, 1}, {0, 1}, {0, 1}]}}, TestID -> "box-simplify"]
+VerificationTest[With[{a = IntervalBox[{0, 1}, {0, 3}], b = IntervalBox[{0, 1}, {0, 2}], c = IntervalBox[{0, 1}, {0, 3}, {0, 1}]}, {IntervalEqual[a], IntervalEqual[a, a, a], IntervalEqual[a, b], IntervalEqual[a, a, b], IntervalEqual[a, c]}], {True, True, False, False, False}, TestID -> "box-equal"]
+VerificationTest[Head /@ {SplitInterval[IntervalBox[{0, 1}, {0, 2}], Method -> #][[1]], SplitInterval[Interval[{0, 1}], Method -> #][[1]]} & /@ {"Every Dimension", "Fattest Dimension", "Random Dimension", "Each Dimension"}, Table[{IntervalBox, Interval}, 4], TestID -> "box-split-heads"]
+VerificationTest[Round[{NRange[x^2 + y, {x, y}, IntervalBox[{-1, 2}, {0, 1}]], NRange[x^2, x, Interval[{-1, 2}]], NRange[x^2, {x}, Interval[{-3, -2}, {1, 2}]], NRange[x + y, {x, y}, {IntervalBox[{0, 1}, {0, 1}], IntervalBox[{2, 3}, {0, 1}]}]}, 1/100], {{0, 5}, {0, 4}, {1, 9}, {0, 4}}, TestID -> "box-nrange", TimeConstraint -> 20]
+VerificationTest[With[{r = RigorousMinimize[#1^2 + #2^2 &, #1^2 + #2^2 &, IntervalBox[{-1, 3}, {-1, 3}], RangeTolerance -> 1/100, DetailedOutput -> False]}, MatchQ[Last[r], IntervalBox[{_, _}, {_, _}]] && AllTrue[List @@ Last[r], First[#] <= 0 <= Last[#] &]], True, TestID -> "box-minimize-hull"]
+VerificationTest[Union[Map[Head, Join @@ Rest[ProveNonNegative[#1 #2 &, #1 #2 + 1/10 &, IntervalBox[{0, 1}, {-1/2, 1}], MaxDepth -> 3, Certificate -> #]]]] & /@ {True, False}, {{IntervalBox}, {IntervalBox}}, TestID -> "box-prove-heads"]
+(* the sides must be turned into intervals: applied to the lists themselves, this gives {1, 3} *)
+VerificationTest[With[{f = #1^2 - #1 #2 + #2^2 &}, {f @@ Interval /@ IntervalBox[{-1, 1}, {0, 2}], First[ProveNonNegative[f[##] - 1 &, f[##] - 1 &, IntervalBox[{-1, 1}, {0, 2}]]] =!= {}}], {Interval[{-2, 7}], True}, TestID -> "box-apply"]
+(* a list of boxes is their union *)
+VerificationTest[With[{f = #1^2 + #2^2 &, two = {IntervalBox[{-3, -2}, {0, 1}], IntervalBox[{1, 2}, {0, 1}]}},
+  {IntervalMemberQ[First[RigorousMinimize[f, f, two]], 1], IntervalMemberQ[First[RigorousMaximize[f, f, two]], 10], Rest[ProveNonNegative[f, f, two]], SimpleSolve[f[##] - 9 &, f[##] - 9 &, two, 1/4] =!= {}, ProveNonNegative[f[##] - 2 &, f[##] - 2 &, two][[1, 2]] < 0}],
+ {True, True, {{}, {IntervalBox[{-3, -2}, {0, 1}], IntervalBox[{1, 2}, {0, 1}]}}, True, True}, TestID -> "box-union", TimeConstraint -> 20]
+VerificationTest[With[{f = (#1 - 1/3)^2 + (#2 - 1/5)^2 &}, With[{r = Last[RigorousMinimize[f, f, IntervalBox[{-1, 1}, {-1, 1}], RangeTolerance -> 1/100]]}, IntervalMemberQ[First[RigorousMinimize[f, f, r]], 0]]], True, TestID -> "box-refine", TimeConstraint -> 20]
+(* empty domains *)
+VerificationTest[With[{f = #1 + #2 &}, {RigorousMinimize[f, f, #], RigorousMinimize[f, f, #, DetailedOutput -> False], ProveNonNegative[f, f, #], SimpleSolve[f, f, #, 1]}] & /@ {IntervalBox[], {}}, Table[{{Interval[], {}}, {Interval[], IntervalBox[]}, {{}, {}, {}}, {}}, 2], TestID -> "box-empty-domain"]
+VerificationTest[{RigorousMinimize[# &, # &, Interval[]], ProveNonNegative[# &, # &, Interval[]], SimpleSolve[# &, # &, Interval[], 1]}, {{Interval[], Interval[]}, {{}, Interval[], Interval[]}, Interval[]}, TestID -> "interval-empty-domain"]
+(* unions of intervals *)
+VerificationTest[{ProveNonNegative[#^2 - 1 &, #^2 - 1 &, Interval[{-3, -2}, {1, 2}]], First[ProveNonNegative[#^2 - 5 &, #^2 - 5 &, Interval[{-4, -3}, {1, 2}]]][[2]] < 0}, {{{}, Interval[], Interval[{-3, -2}, {1, 2}]}, True}, TestID -> "interval-prove-union"]
+VerificationTest[With[{s = SimpleSolve[#^2 - 2 &, #^2 - 2 &, Interval[{-2, -1}, {1, 2}], 1/100]}, {Length[s], IntervalMemberQ[s, -Sqrt[2]], IntervalMemberQ[s, Sqrt[2]]}], {2, True, True}, TestID -> "interval-solve-union"]
+VerificationTest[RigorousMaximize[#^2 &, #^2 &, Interval[{-2, -1}, {1, 2}], DetailedOutput -> #][[2]] & /@ {True, False} // Map[{Length[#], Min[#] == -2, Max[#] == 2} &], {{2, True, True}, {1, True, True}}, TestID -> "interval-maximize-union"]
+(* arguments that are not valid domains or boxes *)
+VerificationTest[Head[RigorousMinimize[#^2 &, #^2 &, {Interval[{0, 1}]}]], RigorousMinimize, {RigorousMinimize::domain}, TestID -> "box-message-minimize"]
+VerificationTest[Head[RigorousMaximize[#1 + #2 &, #1 + #2 &, IntervalBox[Interval[{0, 1}], Interval[{0, 1}]]]], RigorousMaximize, {RigorousMaximize::domain}, TestID -> "box-message-interval-sides"]
+VerificationTest[Head[ProveNonNegative[#^2 &, #^2 &, IntervalBox[{0, 1}]]], ProveNonNegative, {ProveNonNegative::domain}, TestID -> "box-message-prove"]
+VerificationTest[Head[SimpleSolve[#1 + #2 &, #1 + #2 &, IntervalBox[{2, 1}, {0, 1}], 1/4]], SimpleSolve, {SimpleSolve::domain}, TestID -> "box-message-solve"]
+VerificationTest[Head[SimpleSolve[Plus, Plus, {IntervalBox[{0, 1}, {0, 1}], IntervalBox[{0, 1}, {0, 1}, {0, 1}]}, 1/4]], SimpleSolve, {SimpleSolve::domain}, TestID -> "box-message-mixed-dimensions"]
+VerificationTest[Head[IntervalGraphics[{}, IntervalBox[{0, 1}, {0, 1}, {0, 1}]]], IntervalGraphics, {IntervalGraphics::box}, TestID -> "box-message-graphics"]
+VerificationTest[Head[IntervalWidth[IntervalBox[{2, 1}, {0, 1}]]], IntervalWidth, {IntervalWidth::box}, TestID -> "box-message-width"]
+VerificationTest[Head[SplitInterval[IntervalBox[{0, 1}]]], SplitInterval, {SplitInterval::box}, TestID -> "box-message-split"]
 
 (* each command's usage message is repeated, as a comment, just before its code *)
 VerificationTest[With[{code = Last[StringSplit[Import[FileNameJoin[{DirectoryName[$TestFileName], "IntervalTools.wl"}], "Text"], "Begin[\"`Private`\"]"]],

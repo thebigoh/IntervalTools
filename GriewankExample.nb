@@ -105,7 +105,7 @@ Cell[BoxData[{
     RowBox[{"RigorousMinimize", "[", 
      RowBox[{"f", ",", "f", ",", 
       RowBox[{"IntervalBox", "[", 
-       RowBox[{"RealInterval", ",", "RealInterval"}], "]"}]}], "]"}]}], ";"}],
+       RowBox[{RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}], ",", RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}]}], "]"}]}], "]"}]}], ";"}],
    "]"}], "\[IndentingNewLine]", 
  RowBox[{"{", 
   RowBox[{"bds", ",", 
@@ -166,16 +166,8 @@ Cell[BoxData[
     RowBox[{"where", ",", 
      RowBox[{"IntervalBox", "[", 
       RowBox[{
-       RowBox[{"4", 
-        RowBox[{"Interval", "[", 
-         RowBox[{"{", 
-          RowBox[{
-           RowBox[{"-", "1"}], ",", "1"}], "}"}], "]"}]}], ",", 
-       RowBox[{"4", 
-        RowBox[{"Interval", "[", 
-         RowBox[{"{", 
-          RowBox[{
-           RowBox[{"-", "1"}], ",", "1"}], "}"}], "]"}]}]}], "]"}]}], "]"}], 
+       RowBox[{"{", RowBox[{RowBox[{"-", "4"}], ",", "4"}], "}"}], ",", 
+       RowBox[{"{", RowBox[{RowBox[{"-", "4"}], ",", "4"}], "}"}]}], "]"}]}], "]"}], 
    ",", 
    RowBox[{"Frame", "->", "True"}]}], "]"}]], "Input",
  CellChangeTimes->{{3.849569444618578*^9, 3.849569474637947*^9}, {
@@ -1289,7 +1281,7 @@ Cell[BoxData[{
     RowBox[{"RigorousMinimize", "[", 
      RowBox[{"f", ",", "f", ",", 
       RowBox[{"IntervalBox", "[", 
-       RowBox[{"RealInterval", ",", "RealInterval"}], "]"}]}], "]"}]}], ";"}],
+       RowBox[{RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}], ",", RowBox[{"{", RowBox[{RowBox[{"-", "\[Infinity]"}], ",", "\[Infinity]"}], "}"}]}], "]"}]}], "]"}]}], ";"}],
    "]"}], "\[IndentingNewLine]", 
  RowBox[{"{", 
   RowBox[{"bds", ",", 

@@ -26,18 +26,40 @@ What follows from this:
 - An *interval enclosure* of f is a function that takes I to an interval containing f(I). It can be larger than f(I). If it gives `Interval[]`, then f is not defined anywhere on I.
 - When the package has no good enclosure, as for `Zeta` below -5/2, the result is `Interval[{-Infinity, Infinity}]`, which is always correct.
 - Mathematica leaves some expressions unevaluated, such as `Gamma[Interval[{0, 1}]]`. The provers, solvers, optimizers, `RigorousPlot` and `IntervalIntegrate` treat those the same way.
-- `ProveNonNegative` proves f ≥ 0 at the points of the box where f is defined. `RigorousMinimize`, `RigorousMaximize` and `SimpleSolve` also consider only those points.
+- `ProveNonNegative` proves f ≥ 0 at the points of the domain where f is defined. `RigorousMinimize`, `RigorousMaximize` and `SimpleSolve` also consider only those points.
 - This definition does not reveal whether f is defined on all of I. `NewtonsMethod` needs f to be continuous on each part of its interval and differentiable in the interior, and `IntervalIntegrate` needs f to be defined almost everywhere. Neither checks this.
 - Powers with a fractional exponent are real only for nonnegative bases, as in Mathematica: `(-8)^(1/3)` is not real. Use `CubeRoot` or `Surd` for real odd roots.
 
-## Boxes
+## Domains: intervals and boxes
 
-A d-dimensional box is `IntervalBox[int1, ..., intd]`, the set of points `{x1, ..., xd}` with each `xi` in `inti`. For example, `IntervalBox[Interval[{1, 2}], Interval[{1, 5}]]` is a rectangle. A list is never a box: it is a point of R^d, or several separate intervals or boxes.
+**In one dimension, a domain is an `Interval`**, which can have several parts: `Interval[{0, 1}, {2, 3}]` is the union of [0, 1] and [2, 3].
 
-- Functions that work on a box, such as `ProveNonNegative`, `SimpleSolve`, `RigorousMinimize` and `RigorousMaximize`, need an `IntervalBox`, even in one dimension: `RigorousMinimize[f, intF, IntervalBox[Interval[{0, 1}]]]`. The boxes they return are also `IntervalBox` objects.
-- `NewtonsMethod`, `IntervalIntegrate`, `RigorousPlot`, `MonotoneEnclosure` and `PiecewiseMonotoneEnclosure` are for functions of one variable, and take an `Interval`.
-- `f @@ box` applies a function of d variables to a box, and `box[[i]]` is its i-th side.
+**In higher dimensions, a domain is an `IntervalBox`.** `IntervalBox[{x1, x2}, {y1, y2}, ...]` is the product [x1, x2] × [y1, y2] × ..., with at least two sides, and x1 ≤ x2, y1 ≤ y2 and so on. The sides are pairs of numbers, not `Interval` objects, so a side cannot have a gap. A list of boxes of the same dimension stands for their union.
+
+So `Interval[{0, 1}, {2, 3}]` is a union in **R**, and `IntervalBox[{0, 1}, {2, 3}]` is a rectangle in **R**².
+
+`ProveNonNegative`, `SimpleSolve`, `RigorousMinimize`, `RigorousMaximize` and `NRange` accept all of these:
+
+| Domain | Example | Sets of points in the result | If empty |
+| --- | --- | --- | --- |
+| an interval | `RigorousMinimize[f, intF, Interval[{0, 1}, {2, 3}]]` | one `Interval` | `Interval[]` |
+| a box | `RigorousMinimize[f, intF, IntervalBox[{0, 1}, {2, 3}]]` | a list of boxes | `{}` |
+| a list of boxes | `RigorousMinimize[f, intF, {box1, box2}]` | a list of boxes | `{}` |
+
+The boxes returned by one search can therefore be the domain of the next one. (`NRange` gives only numbers.)
+
+**To apply a function of several variables to a box, use `f @@ Interval /@ box`.** Do not use `f @@ box`: it applies f to lists of endpoints, and usually gives a wrong answer without any message. For f(x, y) = x² - xy + y² and `box = IntervalBox[{-1, 1}, {0, 2}]`:
+
+| Input | Result |
+| --- | --- |
+| `f @@ Interval /@ box` | `Interval[{-2, 7}]`, an enclosure of the range |
+| `f @@ box` | `{1, 3}`, which is meaningless |
+
+Similarly, `box[[i]]` is the pair `{a, b}`, and `Interval[box[[i]]]` is the i-th side as an interval.
+
 - `IntervalWidth[box]`, `IntervalMidpoint[box]` and similar functions give a list with one entry for each side.
+- `IntervalBox[]` is the empty box. `RigorousMinimize` and `RigorousMaximize` give it with `DetailedOutput -> False` if there is nothing to enclose.
+- `NewtonsMethod`, `IntervalIntegrate`, `RigorousPlot`, `MonotoneEnclosure` and `PiecewiseMonotoneEnclosure` are for functions of one variable only, and take an `Interval`.
 
 ## Metadata
       Author: Kevin O'Bryant
